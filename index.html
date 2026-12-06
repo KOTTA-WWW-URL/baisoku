@@ -3,14 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>倍速video</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<title>部分倍速 - 動画の好きな区間を好きな倍速にして保存</title>
 <style>
 :root{
   --ground:#E9EEF2; --panel:#FFFFFF; --ink:#13202C; --sub:#5B6B7A; --line:#CBD5DD;
-  --range:#0FA3A3; --range-soft:rgba(15,163,163,.16); --amber:#F0A020; --danger:#C2412D;
+  --range:#0FA3A3; --range-soft:rgba(15,163,163,.16); --danger:#C2412D;
   font-family:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif;
 }
 *{box-sizing:border-box}
@@ -22,7 +19,6 @@ h1{font-size:34px;font-weight:900;letter-spacing:.02em;margin:0 0 4px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
 .panel h2{font-size:16px;margin:0 0 12px;font-weight:700}
 
-/* drop */
 .drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:48px 16px;text-align:center;background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
 .drop:hover,.drop.over{border-color:var(--range);background:#F4FBFB}
 .drop strong{display:block;font-size:20px;margin-bottom:4px}
@@ -31,7 +27,6 @@ h1{font-size:34px;font-weight:900;letter-spacing:.02em;margin:0 0 4px}
 
 video{display:block;width:100%;max-height:56vh;background:#000;border-radius:6px}
 
-/* timeline */
 .tl-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .tl-head .now{font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px}
 .tl{position:relative;padding:0 10px}
@@ -41,32 +36,36 @@ video{display:block;width:100%;max-height:56vh;background:#000;border-radius:6px
 .tick-label{position:absolute;bottom:9px;transform:translateX(-50%);font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
 .track{position:relative;height:64px;background:repeating-linear-gradient(90deg,#F3F6F8 0 1px,transparent 1px 24px),#F9FBFC;border:1px solid var(--line);border-top:0;cursor:pointer;touch-action:none}
 .fill{position:absolute;top:0;bottom:0;background:var(--range-soft);border-top:3px solid var(--range);border-bottom:3px solid var(--range);pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.fill b{font-size:20px;font-weight:900;color:var(--range);white-space:nowrap}
-.playhead{position:absolute;top:-26px;bottom:0;width:2px;background:var(--ink);pointer-events:none;margin-left:-1px}
+.fill.sel{background:rgba(15,163,163,.30)}
+.fill b{font-size:18px;font-weight:900;color:var(--range);white-space:nowrap}
+.playhead{position:absolute;top:-26px;bottom:0;width:2px;background:var(--ink);pointer-events:none;margin-left:-1px;z-index:3}
 .playhead::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
-.handle{position:absolute;top:-4px;bottom:-4px;width:16px;margin-left:-8px;background:var(--range);border-radius:4px;cursor:ew-resize;display:flex;align-items:center;justify-content:center;outline:none;touch-action:none}
-.handle::after{content:"";width:2px;height:22px;background:#fff;border-radius:2px;box-shadow:4px 0 0 #fff,-4px 0 0 #fff;opacity:.0}
+.handle{position:absolute;top:-4px;bottom:-4px;width:16px;margin-left:-8px;background:var(--range);border-radius:4px;cursor:ew-resize;display:flex;align-items:center;justify-content:center;outline:none;touch-action:none;z-index:2}
 .handle::before{content:"";width:2px;height:22px;background:#fff;border-radius:1px;box-shadow:4px 0 0 #fff}
 .handle:focus-visible{box-shadow:0 0 0 3px var(--ink)}
 .handle .tag{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 .tl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 
-/* controls */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.seg-head,.seg{display:grid;grid-template-columns:28px 1fr 1fr 1.1fr 40px;gap:8px;align-items:center}
+.seg-head{font-size:12px;color:var(--sub);font-weight:700;padding:0 8px 4px}
+.seg{padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer;background:#fff}
+.seg.sel{border-color:var(--range);box-shadow:inset 3px 0 0 var(--range)}
+.seg .no{font-weight:700;color:var(--sub);text-align:center}
+.seg input{width:100%;font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff}
+.seg .x{padding:4px 0;font-size:16px;line-height:1}
+.empty{color:var(--sub);font-size:14px;margin:6px 0 10px}
+@media(max-width:560px){.seg-head,.seg{grid-template-columns:22px 1fr 1fr 1fr 34px;gap:5px}}
+
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px 16px}
 @media(max-width:620px){.grid{grid-template-columns:1fr}}
 .field label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
-.field input[type=number],.field select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
-.field input[type=number]{font-variant-numeric:tabular-nums}
-.speed{grid-column:1/-1}
-.speed-row{display:flex;align-items:center;gap:14px}
-.speed-val{min-width:84px;font-size:30px;font-weight:900;color:var(--range);font-variant-numeric:tabular-nums;text-align:right}
-input[type=range]{flex:1;accent-color:var(--range);height:28px}
-.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.field select{width:100%;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.presets span{font-size:13px;color:var(--sub);margin-right:2px}
 button{font:inherit;font-size:14px;font-weight:500;padding:7px 14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--ink)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
-button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .primary{background:var(--range);border-color:var(--range);color:#fff;font-weight:700;font-size:17px;padding:12px 28px}
 .primary:hover:not(:disabled){background:#0B8686;border-color:#0B8686}
 .danger{color:var(--danger);border-color:var(--danger)}
@@ -75,19 +74,18 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .sum div span{display:block;font-size:12px;color:var(--sub)}
 .sum div strong{font-size:20px}
 .bar{height:10px;background:#E3E9EE;border-radius:5px;overflow:hidden;margin-top:12px;display:none}
-.bar i{display:block;height:100%;width:0;background:var(--range);transition:width .2s}
+.bar i{display:block;height:100%;width:0;background:var(--range)}
 .status{margin:10px 0 0;font-size:14px;min-height:1.7em}
 .status.err{color:var(--danger);font-weight:700}
-.note{font-size:13px;color:var(--sub);margin:0}
+.note{font-size:13px;color:var(--sub);margin:0;padding-left:20px}
 .note li{margin-bottom:4px}
 .hidden{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>部分倍速</h1>
-  <p class="lead">動画の「ここからここまで」だけを倍速にして、そのまま保存します。動画はこの端末の中だけで処理され、どこにも送信されません。</p>
+  <p class="lead">動画の「ここからここまで」を好きな倍速にして、動画全体をそのまま保存します。区間はいくつでも、区間ごとに違う倍速にできます。動画はこの端末の中だけで処理され、どこにも送信されません。</p>
 
   <label class="drop" id="drop">
     <strong>動画ファイルを選ぶ（またはここにドロップ）</strong>
@@ -102,48 +100,51 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 
     <div class="panel">
       <div class="tl-head">
-        <h2 style="margin:0">倍速にする区間</h2>
+        <h2 style="margin:0">タイムライン</h2>
         <div class="now">再生位置 <span id="nowTime">0:00.0</span> / <span id="durTime">0:00.0</span></div>
       </div>
       <div class="tl" id="tl">
         <div class="ruler" id="ruler"></div>
         <div class="track" id="track">
-          <div class="fill" id="fill"><b id="fillLabel">×4</b></div>
+          <div id="fills"></div>
           <div class="playhead" id="playhead"></div>
-          <div class="handle" id="hStart" tabindex="0" role="slider" aria-label="開始位置"><span class="tag" id="tagStart"></span></div>
-          <div class="handle" id="hEnd" tabindex="0" role="slider" aria-label="終了位置"><span class="tag" id="tagEnd"></span></div>
+          <div class="handle hidden" id="hStart" tabindex="0" role="slider" aria-label="開始位置"><span class="tag" id="tagStart"></span></div>
+          <div class="handle hidden" id="hEnd" tabindex="0" role="slider" aria-label="終了位置"><span class="tag" id="tagEnd"></span></div>
         </div>
       </div>
       <div class="tl-actions">
+        <button id="addSeg">今の位置に区間を追加</button>
         <button id="setStart">今の位置を開始にする</button>
         <button id="setEnd">今の位置を終了にする</button>
-        <button id="jumpStart">開始の少し前から再生</button>
+        <button id="jumpStart">選んだ区間の少し前から再生</button>
       </div>
     </div>
 
     <div class="panel">
+      <h2>倍速の区間</h2>
+      <div class="seg-head"><span></span><span>開始（秒）</span><span>終了（秒）</span><span>倍速</span><span></span></div>
+      <div id="segList"></div>
+      <div class="presets" id="presets"><span>選んだ区間の倍速：</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>保存の設定</h2>
       <div class="grid">
-        <div class="field">
-          <label for="startNum">開始（秒）</label>
-          <input type="number" id="startNum" min="0" step="0.1">
-        </div>
-        <div class="field">
-          <label for="endNum">終了（秒）</label>
-          <input type="number" id="endNum" min="0" step="0.1">
-        </div>
-        <div class="field speed">
-          <label for="speed">倍速</label>
-          <div class="speed-row">
-            <input type="range" id="speed" min="1.25" max="16" step="0.25" value="4">
-            <div class="speed-val" id="speedVal">×4</div>
-          </div>
-          <div class="presets" id="presets"></div>
-        </div>
         <div class="field">
           <label for="audioMode">倍速区間の音声</label>
           <select id="audioMode">
-            <option value="keep">そのまま（速くなる）</option>
+            <option value="keep">音程そのまま（速くなる）</option>
+            <option value="pitch">音程も上がる</option>
             <option value="mute">無音にする</option>
+            <option value="none">音声を入れない（全体）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fps">フレームレート</label>
+          <select id="fps">
+            <option value="24">24 fps</option>
+            <option value="30" selected>30 fps</option>
+            <option value="60">60 fps</option>
           </select>
         </div>
         <div class="field">
@@ -155,10 +156,6 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
             <option value="32000000">最高（32 Mbps）</option>
           </select>
         </div>
-        <div class="field" style="grid-column:1/-1">
-          <label for="format">保存形式</label>
-          <select id="format"></select>
-        </div>
       </div>
     </div>
 
@@ -169,7 +166,7 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
         <div><span>短くなる時間</span><strong id="sumDiff">-</strong></div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <button class="primary" id="saveBtn">倍速にして保存</button>
+        <button class="primary" id="saveBtn">全体を保存（MP4）</button>
         <button class="danger hidden" id="cancelBtn">やめる</button>
       </div>
       <div class="bar" id="bar"><i id="barFill"></i></div>
@@ -179,28 +176,1900 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
     <div class="panel">
       <h2>使い方と注意</h2>
       <ul class="note">
-        <li>再生すると、設定した区間だけ倍速で再生されます（保存前の確認用）。</li>
-        <li>保存は「録画」方式です。保存後の長さと同じ時間がかかり、その間はこのタブを開いたままにしてください。</li>
-        <li>Chrome / Edge を推奨します。Safari は動画の取り込みに対応していないため保存できません。</li>
-        <li>保存先を選べるブラウザでは、録画しながらファイルへ直接書き込むので、長い動画でもメモリを使い切りません。</li>
-        <li>倍速の上限はブラウザの仕様で16倍です。高倍速では、コマ落ちが起きることがあります。</li>
+        <li>タイムラインの何もないところを押すとその位置へ移動します。倍速の区間を押すと選べて、つまみで範囲を変えられます（矢印キーは0.1秒、Shift併用で1秒）。</li>
+        <li>区間は重ならないように、隣の区間の手前で止まります。倍速は0.25〜64倍。再生での確認は最大16倍までです。</li>
+        <li>保存は1コマずつ作る方式なので、動画の長さや画質によって時間がかかります（残り時間の目安を表示します）。作業中はこのタブを開いたままにしてください。</li>
+        <li>Chrome / Edge を推奨します。保存先を選べるブラウザでは、ファイルへ直接書き込むので長い動画でもメモリを使い切りません。</li>
+        <li>音声を入れる場合は、動画の音声をまとめて読み込みます。とても大きな動画では読み込めないことがあり、その場合は音声なしで保存できます。</li>
       </ul>
     </div>
   </div>
 </div>
 
 <script>
+"use strict";
+var Mp4Muxer = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+  var __accessCheck = (obj, member, msg) => {
+    if (!member.has(obj))
+      throw TypeError("Cannot " + msg);
+  };
+  var __privateGet = (obj, member, getter) => {
+    __accessCheck(obj, member, "read from private field");
+    return getter ? getter.call(obj) : member.get(obj);
+  };
+  var __privateAdd = (obj, member, value) => {
+    if (member.has(obj))
+      throw TypeError("Cannot add the same private member more than once");
+    member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
+  };
+  var __privateSet = (obj, member, value, setter) => {
+    __accessCheck(obj, member, "write to private field");
+    setter ? setter.call(obj, value) : member.set(obj, value);
+    return value;
+  };
+  var __privateWrapper = (obj, member, setter, getter) => ({
+    set _(value) {
+      __privateSet(obj, member, value, setter);
+    },
+    get _() {
+      return __privateGet(obj, member, getter);
+    }
+  });
+  var __privateMethod = (obj, member, method) => {
+    __accessCheck(obj, member, "access private method");
+    return method;
+  };
+
+  // src/index.ts
+  var src_exports = {};
+  __export(src_exports, {
+    ArrayBufferTarget: () => ArrayBufferTarget,
+    FileSystemWritableFileStreamTarget: () => FileSystemWritableFileStreamTarget,
+    Muxer: () => Muxer,
+    StreamTarget: () => StreamTarget
+  });
+
+  // src/misc.ts
+  var bytes = new Uint8Array(8);
+  var view = new DataView(bytes.buffer);
+  var u8 = (value) => {
+    return [(value % 256 + 256) % 256];
+  };
+  var u16 = (value) => {
+    view.setUint16(0, value, false);
+    return [bytes[0], bytes[1]];
+  };
+  var i16 = (value) => {
+    view.setInt16(0, value, false);
+    return [bytes[0], bytes[1]];
+  };
+  var u24 = (value) => {
+    view.setUint32(0, value, false);
+    return [bytes[1], bytes[2], bytes[3]];
+  };
+  var u32 = (value) => {
+    view.setUint32(0, value, false);
+    return [bytes[0], bytes[1], bytes[2], bytes[3]];
+  };
+  var i32 = (value) => {
+    view.setInt32(0, value, false);
+    return [bytes[0], bytes[1], bytes[2], bytes[3]];
+  };
+  var u64 = (value) => {
+    view.setUint32(0, Math.floor(value / 2 ** 32), false);
+    view.setUint32(4, value, false);
+    return [bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]];
+  };
+  var fixed_8_8 = (value) => {
+    view.setInt16(0, 2 ** 8 * value, false);
+    return [bytes[0], bytes[1]];
+  };
+  var fixed_16_16 = (value) => {
+    view.setInt32(0, 2 ** 16 * value, false);
+    return [bytes[0], bytes[1], bytes[2], bytes[3]];
+  };
+  var fixed_2_30 = (value) => {
+    view.setInt32(0, 2 ** 30 * value, false);
+    return [bytes[0], bytes[1], bytes[2], bytes[3]];
+  };
+  var ascii = (text, nullTerminated = false) => {
+    let bytes2 = Array(text.length).fill(null).map((_, i) => text.charCodeAt(i));
+    if (nullTerminated)
+      bytes2.push(0);
+    return bytes2;
+  };
+  var last = (arr) => {
+    return arr && arr[arr.length - 1];
+  };
+  var lastPresentedSample = (samples) => {
+    let result = void 0;
+    for (let sample of samples) {
+      if (!result || sample.presentationTimestamp > result.presentationTimestamp) {
+        result = sample;
+      }
+    }
+    return result;
+  };
+  var intoTimescale = (timeInSeconds, timescale, round = true) => {
+    let value = timeInSeconds * timescale;
+    return round ? Math.round(value) : value;
+  };
+  var rotationMatrix = (rotationInDegrees) => {
+    let theta = rotationInDegrees * (Math.PI / 180);
+    let cosTheta = Math.cos(theta);
+    let sinTheta = Math.sin(theta);
+    return [
+      cosTheta,
+      sinTheta,
+      0,
+      -sinTheta,
+      cosTheta,
+      0,
+      0,
+      0,
+      1
+    ];
+  };
+  var IDENTITY_MATRIX = rotationMatrix(0);
+  var matrixToBytes = (matrix) => {
+    return [
+      fixed_16_16(matrix[0]),
+      fixed_16_16(matrix[1]),
+      fixed_2_30(matrix[2]),
+      fixed_16_16(matrix[3]),
+      fixed_16_16(matrix[4]),
+      fixed_2_30(matrix[5]),
+      fixed_16_16(matrix[6]),
+      fixed_16_16(matrix[7]),
+      fixed_2_30(matrix[8])
+    ];
+  };
+  var deepClone = (x) => {
+    if (!x)
+      return x;
+    if (typeof x !== "object")
+      return x;
+    if (Array.isArray(x))
+      return x.map(deepClone);
+    return Object.fromEntries(Object.entries(x).map(([key, value]) => [key, deepClone(value)]));
+  };
+  var isU32 = (value) => {
+    return value >= 0 && value < 2 ** 32;
+  };
+
+  // src/box.ts
+  var box = (type, contents, children) => ({
+    type,
+    contents: contents && new Uint8Array(contents.flat(10)),
+    children
+  });
+  var fullBox = (type, version, flags, contents, children) => box(
+    type,
+    [u8(version), u24(flags), contents ?? []],
+    children
+  );
+  var ftyp = (details) => {
+    let minorVersion = 512;
+    if (details.fragmented)
+      return box("ftyp", [
+        ascii("iso5"),
+        // Major brand
+        u32(minorVersion),
+        // Minor version
+        // Compatible brands
+        ascii("iso5"),
+        ascii("iso6"),
+        ascii("mp41")
+      ]);
+    return box("ftyp", [
+      ascii("isom"),
+      // Major brand
+      u32(minorVersion),
+      // Minor version
+      // Compatible brands
+      ascii("isom"),
+      details.holdsAvc ? ascii("avc1") : [],
+      ascii("mp41")
+    ]);
+  };
+  var mdat = (reserveLargeSize) => ({ type: "mdat", largeSize: reserveLargeSize });
+  var free = (size) => ({ type: "free", size });
+  var moov = (tracks, creationTime, fragmented = false) => box("moov", null, [
+    mvhd(creationTime, tracks),
+    ...tracks.map((x) => trak(x, creationTime)),
+    fragmented ? mvex(tracks) : null
+  ]);
+  var mvhd = (creationTime, tracks) => {
+    let duration = intoTimescale(Math.max(
+      0,
+      ...tracks.filter((x) => x.samples.length > 0).map((x) => {
+        const lastSample = lastPresentedSample(x.samples);
+        return lastSample.presentationTimestamp + lastSample.duration;
+      })
+    ), GLOBAL_TIMESCALE);
+    let nextTrackId = Math.max(...tracks.map((x) => x.id)) + 1;
+    let needsU64 = !isU32(creationTime) || !isU32(duration);
+    let u32OrU64 = needsU64 ? u64 : u32;
+    return fullBox("mvhd", +needsU64, 0, [
+      u32OrU64(creationTime),
+      // Creation time
+      u32OrU64(creationTime),
+      // Modification time
+      u32(GLOBAL_TIMESCALE),
+      // Timescale
+      u32OrU64(duration),
+      // Duration
+      fixed_16_16(1),
+      // Preferred rate
+      fixed_8_8(1),
+      // Preferred volume
+      Array(10).fill(0),
+      // Reserved
+      matrixToBytes(IDENTITY_MATRIX),
+      // Matrix
+      Array(24).fill(0),
+      // Pre-defined
+      u32(nextTrackId)
+      // Next track ID
+    ]);
+  };
+  var trak = (track, creationTime) => box("trak", null, [
+    tkhd(track, creationTime),
+    mdia(track, creationTime)
+  ]);
+  var tkhd = (track, creationTime) => {
+    let lastSample = lastPresentedSample(track.samples);
+    let durationInGlobalTimescale = intoTimescale(
+      lastSample ? lastSample.presentationTimestamp + lastSample.duration : 0,
+      GLOBAL_TIMESCALE
+    );
+    let needsU64 = !isU32(creationTime) || !isU32(durationInGlobalTimescale);
+    let u32OrU64 = needsU64 ? u64 : u32;
+    let matrix;
+    if (track.info.type === "video") {
+      matrix = typeof track.info.rotation === "number" ? rotationMatrix(track.info.rotation) : track.info.rotation;
+    } else {
+      matrix = IDENTITY_MATRIX;
+    }
+    return fullBox("tkhd", +needsU64, 3, [
+      u32OrU64(creationTime),
+      // Creation time
+      u32OrU64(creationTime),
+      // Modification time
+      u32(track.id),
+      // Track ID
+      u32(0),
+      // Reserved
+      u32OrU64(durationInGlobalTimescale),
+      // Duration
+      Array(8).fill(0),
+      // Reserved
+      u16(0),
+      // Layer
+      u16(0),
+      // Alternate group
+      fixed_8_8(track.info.type === "audio" ? 1 : 0),
+      // Volume
+      u16(0),
+      // Reserved
+      matrixToBytes(matrix),
+      // Matrix
+      fixed_16_16(track.info.type === "video" ? track.info.width : 0),
+      // Track width
+      fixed_16_16(track.info.type === "video" ? track.info.height : 0)
+      // Track height
+    ]);
+  };
+  var mdia = (track, creationTime) => box("mdia", null, [
+    mdhd(track, creationTime),
+    hdlr(track.info.type === "video" ? "vide" : "soun"),
+    minf(track)
+  ]);
+  var mdhd = (track, creationTime) => {
+    let lastSample = lastPresentedSample(track.samples);
+    let localDuration = intoTimescale(
+      lastSample ? lastSample.presentationTimestamp + lastSample.duration : 0,
+      track.timescale
+    );
+    let needsU64 = !isU32(creationTime) || !isU32(localDuration);
+    let u32OrU64 = needsU64 ? u64 : u32;
+    return fullBox("mdhd", +needsU64, 0, [
+      u32OrU64(creationTime),
+      // Creation time
+      u32OrU64(creationTime),
+      // Modification time
+      u32(track.timescale),
+      // Timescale
+      u32OrU64(localDuration),
+      // Duration
+      u16(21956),
+      // Language ("und", undetermined)
+      u16(0)
+      // Quality
+    ]);
+  };
+  var hdlr = (componentSubtype) => fullBox("hdlr", 0, 0, [
+    ascii("mhlr"),
+    // Component type
+    ascii(componentSubtype),
+    // Component subtype
+    u32(0),
+    // Component manufacturer
+    u32(0),
+    // Component flags
+    u32(0),
+    // Component flags mask
+    ascii("mp4-muxer-hdlr", true)
+    // Component name
+  ]);
+  var minf = (track) => box("minf", null, [
+    track.info.type === "video" ? vmhd() : smhd(),
+    dinf(),
+    stbl(track)
+  ]);
+  var vmhd = () => fullBox("vmhd", 0, 1, [
+    u16(0),
+    // Graphics mode
+    u16(0),
+    // Opcolor R
+    u16(0),
+    // Opcolor G
+    u16(0)
+    // Opcolor B
+  ]);
+  var smhd = () => fullBox("smhd", 0, 0, [
+    u16(0),
+    // Balance
+    u16(0)
+    // Reserved
+  ]);
+  var dinf = () => box("dinf", null, [
+    dref()
+  ]);
+  var dref = () => fullBox("dref", 0, 0, [
+    u32(1)
+    // Entry count
+  ], [
+    url()
+  ]);
+  var url = () => fullBox("url ", 0, 1);
+  var stbl = (track) => {
+    const needsCtts = track.compositionTimeOffsetTable.length > 1 || track.compositionTimeOffsetTable.some((x) => x.sampleCompositionTimeOffset !== 0);
+    return box("stbl", null, [
+      stsd(track),
+      stts(track),
+      stss(track),
+      stsc(track),
+      stsz(track),
+      stco(track),
+      needsCtts ? ctts(track) : null
+    ]);
+  };
+  var stsd = (track) => fullBox("stsd", 0, 0, [
+    u32(1)
+    // Entry count
+  ], [
+    track.info.type === "video" ? videoSampleDescription(
+      VIDEO_CODEC_TO_BOX_NAME[track.info.codec],
+      track
+    ) : soundSampleDescription(
+      AUDIO_CODEC_TO_BOX_NAME[track.info.codec],
+      track
+    )
+  ]);
+  var videoSampleDescription = (compressionType, track) => box(compressionType, [
+    Array(6).fill(0),
+    // Reserved
+    u16(1),
+    // Data reference index
+    u16(0),
+    // Pre-defined
+    u16(0),
+    // Reserved
+    Array(12).fill(0),
+    // Pre-defined
+    u16(track.info.width),
+    // Width
+    u16(track.info.height),
+    // Height
+    u32(4718592),
+    // Horizontal resolution
+    u32(4718592),
+    // Vertical resolution
+    u32(0),
+    // Reserved
+    u16(1),
+    // Frame count
+    Array(32).fill(0),
+    // Compressor name
+    u16(24),
+    // Depth
+    i16(65535)
+    // Pre-defined
+  ], [
+    VIDEO_CODEC_TO_CONFIGURATION_BOX[track.info.codec](track)
+  ]);
+  var avcC = (track) => track.info.decoderConfig && box("avcC", [
+    // For AVC, description is an AVCDecoderConfigurationRecord, so nothing else to do here
+    ...new Uint8Array(track.info.decoderConfig.description)
+  ]);
+  var hvcC = (track) => track.info.decoderConfig && box("hvcC", [
+    // For HEVC, description is a HEVCDecoderConfigurationRecord, so nothing else to do here
+    ...new Uint8Array(track.info.decoderConfig.description)
+  ]);
+  var vpcC = (track) => {
+    if (!track.info.decoderConfig) {
+      return null;
+    }
+    let decoderConfig = track.info.decoderConfig;
+    if (!decoderConfig.colorSpace) {
+      throw new Error(`'colorSpace' is required in the decoder config for VP9.`);
+    }
+    let parts = decoderConfig.codec.split(".");
+    let profile = Number(parts[1]);
+    let level = Number(parts[2]);
+    let bitDepth = Number(parts[3]);
+    let chromaSubsampling = 0;
+    let thirdByte = (bitDepth << 4) + (chromaSubsampling << 1) + Number(decoderConfig.colorSpace.fullRange);
+    let colourPrimaries = 2;
+    let transferCharacteristics = 2;
+    let matrixCoefficients = 2;
+    return fullBox("vpcC", 1, 0, [
+      u8(profile),
+      // Profile
+      u8(level),
+      // Level
+      u8(thirdByte),
+      // Bit depth, chroma subsampling, full range
+      u8(colourPrimaries),
+      // Colour primaries
+      u8(transferCharacteristics),
+      // Transfer characteristics
+      u8(matrixCoefficients),
+      // Matrix coefficients
+      u16(0)
+      // Codec initialization data size
+    ]);
+  };
+  var av1C = () => {
+    let marker = 1;
+    let version = 1;
+    let firstByte = (marker << 7) + version;
+    return box("av1C", [
+      firstByte,
+      0,
+      0,
+      0
+    ]);
+  };
+  var soundSampleDescription = (compressionType, track) => box(compressionType, [
+    Array(6).fill(0),
+    // Reserved
+    u16(1),
+    // Data reference index
+    u16(0),
+    // Version
+    u16(0),
+    // Revision level
+    u32(0),
+    // Vendor
+    u16(track.info.numberOfChannels),
+    // Number of channels
+    u16(16),
+    // Sample size (bits)
+    u16(0),
+    // Compression ID
+    u16(0),
+    // Packet size
+    fixed_16_16(track.info.sampleRate)
+    // Sample rate
+  ], [
+    AUDIO_CODEC_TO_CONFIGURATION_BOX[track.info.codec](track)
+  ]);
+  var esds = (track) => {
+    let description = new Uint8Array(track.info.decoderConfig.description);
+    return fullBox("esds", 0, 0, [
+      // https://stackoverflow.com/a/54803118
+      u32(58753152),
+      // TAG(3) = Object Descriptor ([2])
+      u8(32 + description.byteLength),
+      // length of this OD (which includes the next 2 tags)
+      u16(1),
+      // ES_ID = 1
+      u8(0),
+      // flags etc = 0
+      u32(75530368),
+      // TAG(4) = ES Descriptor ([2]) embedded in above OD
+      u8(18 + description.byteLength),
+      // length of this ESD
+      u8(64),
+      // MPEG-4 Audio
+      u8(21),
+      // stream type(6bits)=5 audio, flags(2bits)=1
+      u24(0),
+      // 24bit buffer size
+      u32(130071),
+      // max bitrate
+      u32(130071),
+      // avg bitrate
+      u32(92307584),
+      // TAG(5) = ASC ([2],[3]) embedded in above OD
+      u8(description.byteLength),
+      // length
+      ...description,
+      u32(109084800),
+      // TAG(6)
+      u8(1),
+      // length
+      u8(2)
+      // data
+    ]);
+  };
+  var dOps = (track) => {
+    let preskip = 3840;
+    let gain = 0;
+    const description = track.info.decoderConfig?.description;
+    if (description) {
+      if (description.byteLength < 18) {
+        throw new TypeError("Invalid decoder description provided for Opus; must be at least 18 bytes long.");
+      }
+      const view2 = ArrayBuffer.isView(description) ? new DataView(description.buffer, description.byteOffset, description.byteLength) : new DataView(description);
+      preskip = view2.getUint16(10, true);
+      gain = view2.getInt16(14, true);
+    }
+    return box("dOps", [
+      u8(0),
+      // Version
+      u8(track.info.numberOfChannels),
+      // OutputChannelCount
+      u16(preskip),
+      u32(track.info.sampleRate),
+      // InputSampleRate
+      fixed_8_8(gain),
+      // OutputGain
+      u8(0)
+      // ChannelMappingFamily
+    ]);
+  };
+  var stts = (track) => {
+    return fullBox("stts", 0, 0, [
+      u32(track.timeToSampleTable.length),
+      // Number of entries
+      track.timeToSampleTable.map((x) => [
+        // Time-to-sample table
+        u32(x.sampleCount),
+        // Sample count
+        u32(x.sampleDelta)
+        // Sample duration
+      ])
+    ]);
+  };
+  var stss = (track) => {
+    if (track.samples.every((x) => x.type === "key"))
+      return null;
+    let keySamples = [...track.samples.entries()].filter(([, sample]) => sample.type === "key");
+    return fullBox("stss", 0, 0, [
+      u32(keySamples.length),
+      // Number of entries
+      keySamples.map(([index]) => u32(index + 1))
+      // Sync sample table
+    ]);
+  };
+  var stsc = (track) => {
+    return fullBox("stsc", 0, 0, [
+      u32(track.compactlyCodedChunkTable.length),
+      // Number of entries
+      track.compactlyCodedChunkTable.map((x) => [
+        // Sample-to-chunk table
+        u32(x.firstChunk),
+        // First chunk
+        u32(x.samplesPerChunk),
+        // Samples per chunk
+        u32(1)
+        // Sample description index
+      ])
+    ]);
+  };
+  var stsz = (track) => fullBox("stsz", 0, 0, [
+    u32(0),
+    // Sample size (0 means non-constant size)
+    u32(track.samples.length),
+    // Number of entries
+    track.samples.map((x) => u32(x.size))
+    // Sample size table
+  ]);
+  var stco = (track) => {
+    if (track.finalizedChunks.length > 0 && last(track.finalizedChunks).offset >= 2 ** 32) {
+      return fullBox("co64", 0, 0, [
+        u32(track.finalizedChunks.length),
+        // Number of entries
+        track.finalizedChunks.map((x) => u64(x.offset))
+        // Chunk offset table
+      ]);
+    }
+    return fullBox("stco", 0, 0, [
+      u32(track.finalizedChunks.length),
+      // Number of entries
+      track.finalizedChunks.map((x) => u32(x.offset))
+      // Chunk offset table
+    ]);
+  };
+  var ctts = (track) => {
+    return fullBox("ctts", 0, 0, [
+      u32(track.compositionTimeOffsetTable.length),
+      // Number of entries
+      track.compositionTimeOffsetTable.map((x) => [
+        // Time-to-sample table
+        u32(x.sampleCount),
+        // Sample count
+        u32(x.sampleCompositionTimeOffset)
+        // Sample offset
+      ])
+    ]);
+  };
+  var mvex = (tracks) => {
+    return box("mvex", null, tracks.map(trex));
+  };
+  var trex = (track) => {
+    return fullBox("trex", 0, 0, [
+      u32(track.id),
+      // Track ID
+      u32(1),
+      // Default sample description index
+      u32(0),
+      // Default sample duration
+      u32(0),
+      // Default sample size
+      u32(0)
+      // Default sample flags
+    ]);
+  };
+  var moof = (sequenceNumber, tracks) => {
+    return box("moof", null, [
+      mfhd(sequenceNumber),
+      ...tracks.map(traf)
+    ]);
+  };
+  var mfhd = (sequenceNumber) => {
+    return fullBox("mfhd", 0, 0, [
+      u32(sequenceNumber)
+      // Sequence number
+    ]);
+  };
+  var fragmentSampleFlags = (sample) => {
+    let byte1 = 0;
+    let byte2 = 0;
+    let byte3 = 0;
+    let byte4 = 0;
+    let sampleIsDifferenceSample = sample.type === "delta";
+    byte2 |= +sampleIsDifferenceSample;
+    if (sampleIsDifferenceSample) {
+      byte1 |= 1;
+    } else {
+      byte1 |= 2;
+    }
+    return byte1 << 24 | byte2 << 16 | byte3 << 8 | byte4;
+  };
+  var traf = (track) => {
+    return box("traf", null, [
+      tfhd(track),
+      tfdt(track),
+      trun(track)
+    ]);
+  };
+  var tfhd = (track) => {
+    let tfFlags = 0;
+    tfFlags |= 8;
+    tfFlags |= 16;
+    tfFlags |= 32;
+    tfFlags |= 131072;
+    let referenceSample = track.currentChunk.samples[1] ?? track.currentChunk.samples[0];
+    let referenceSampleInfo = {
+      duration: referenceSample.timescaleUnitsToNextSample,
+      size: referenceSample.size,
+      flags: fragmentSampleFlags(referenceSample)
+    };
+    return fullBox("tfhd", 0, tfFlags, [
+      u32(track.id),
+      // Track ID
+      u32(referenceSampleInfo.duration),
+      // Default sample duration
+      u32(referenceSampleInfo.size),
+      // Default sample size
+      u32(referenceSampleInfo.flags)
+      // Default sample flags
+    ]);
+  };
+  var tfdt = (track) => {
+    return fullBox("tfdt", 1, 0, [
+      u64(intoTimescale(track.currentChunk.startTimestamp, track.timescale))
+      // Base Media Decode Time
+    ]);
+  };
+  var trun = (track) => {
+    let allSampleDurations = track.currentChunk.samples.map((x) => x.timescaleUnitsToNextSample);
+    let allSampleSizes = track.currentChunk.samples.map((x) => x.size);
+    let allSampleFlags = track.currentChunk.samples.map(fragmentSampleFlags);
+    let allSampleCompositionTimeOffsets = track.currentChunk.samples.map((x) => intoTimescale(x.presentationTimestamp - x.decodeTimestamp, track.timescale));
+    let uniqueSampleDurations = new Set(allSampleDurations);
+    let uniqueSampleSizes = new Set(allSampleSizes);
+    let uniqueSampleFlags = new Set(allSampleFlags);
+    let uniqueSampleCompositionTimeOffsets = new Set(allSampleCompositionTimeOffsets);
+    let firstSampleFlagsPresent = uniqueSampleFlags.size === 2 && allSampleFlags[0] !== allSampleFlags[1];
+    let sampleDurationPresent = uniqueSampleDurations.size > 1;
+    let sampleSizePresent = uniqueSampleSizes.size > 1;
+    let sampleFlagsPresent = !firstSampleFlagsPresent && uniqueSampleFlags.size > 1;
+    let sampleCompositionTimeOffsetsPresent = uniqueSampleCompositionTimeOffsets.size > 1 || [...uniqueSampleCompositionTimeOffsets].some((x) => x !== 0);
+    let flags = 0;
+    flags |= 1;
+    flags |= 4 * +firstSampleFlagsPresent;
+    flags |= 256 * +sampleDurationPresent;
+    flags |= 512 * +sampleSizePresent;
+    flags |= 1024 * +sampleFlagsPresent;
+    flags |= 2048 * +sampleCompositionTimeOffsetsPresent;
+    return fullBox("trun", 1, flags, [
+      u32(track.currentChunk.samples.length),
+      // Sample count
+      u32(track.currentChunk.offset - track.currentChunk.moofOffset || 0),
+      // Data offset
+      firstSampleFlagsPresent ? u32(allSampleFlags[0]) : [],
+      track.currentChunk.samples.map((_, i) => [
+        sampleDurationPresent ? u32(allSampleDurations[i]) : [],
+        // Sample duration
+        sampleSizePresent ? u32(allSampleSizes[i]) : [],
+        // Sample size
+        sampleFlagsPresent ? u32(allSampleFlags[i]) : [],
+        // Sample flags
+        // Sample composition time offsets
+        sampleCompositionTimeOffsetsPresent ? i32(allSampleCompositionTimeOffsets[i]) : []
+      ])
+    ]);
+  };
+  var mfra = (tracks) => {
+    return box("mfra", null, [
+      ...tracks.map(tfra),
+      mfro()
+    ]);
+  };
+  var tfra = (track, trackIndex) => {
+    let version = 1;
+    return fullBox("tfra", version, 0, [
+      u32(track.id),
+      // Track ID
+      u32(63),
+      // This specifies that traf number, trun number and sample number are 32-bit ints
+      u32(track.finalizedChunks.length),
+      // Number of entries
+      track.finalizedChunks.map((chunk) => [
+        u64(intoTimescale(chunk.startTimestamp, track.timescale)),
+        // Time
+        u64(chunk.moofOffset),
+        // moof offset
+        u32(trackIndex + 1),
+        // traf number
+        u32(1),
+        // trun number
+        u32(1)
+        // Sample number
+      ])
+    ]);
+  };
+  var mfro = () => {
+    return fullBox("mfro", 0, 0, [
+      // This value needs to be overwritten manually from the outside, where the actual size of the enclosing mfra box
+      // is known
+      u32(0)
+      // Size
+    ]);
+  };
+  var VIDEO_CODEC_TO_BOX_NAME = {
+    "avc": "avc1",
+    "hevc": "hvc1",
+    "vp9": "vp09",
+    "av1": "av01"
+  };
+  var VIDEO_CODEC_TO_CONFIGURATION_BOX = {
+    "avc": avcC,
+    "hevc": hvcC,
+    "vp9": vpcC,
+    "av1": av1C
+  };
+  var AUDIO_CODEC_TO_BOX_NAME = {
+    "aac": "mp4a",
+    "opus": "Opus"
+  };
+  var AUDIO_CODEC_TO_CONFIGURATION_BOX = {
+    "aac": esds,
+    "opus": dOps
+  };
+
+  // src/target.ts
+  var isTarget = Symbol("isTarget");
+  var Target = class {
+  };
+  isTarget;
+  var ArrayBufferTarget = class extends Target {
+    constructor() {
+      super(...arguments);
+      this.buffer = null;
+    }
+  };
+  var StreamTarget = class extends Target {
+    constructor(options) {
+      super();
+      this.options = options;
+      if (typeof options !== "object") {
+        throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");
+      }
+      if (options.onData) {
+        if (typeof options.onData !== "function") {
+          throw new TypeError("options.onData, when provided, must be a function.");
+        }
+        if (options.onData.length < 2) {
+          throw new TypeError(
+            "options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs."
+          );
+        }
+      }
+      if (options.chunked !== void 0 && typeof options.chunked !== "boolean") {
+        throw new TypeError("options.chunked, when provided, must be a boolean.");
+      }
+      if (options.chunkSize !== void 0 && (!Number.isInteger(options.chunkSize) || options.chunkSize <= 0)) {
+        throw new TypeError("options.chunkSize, when provided, must be a positive integer.");
+      }
+    }
+  };
+  var FileSystemWritableFileStreamTarget = class extends Target {
+    constructor(stream, options) {
+      super();
+      this.stream = stream;
+      this.options = options;
+      if (!(stream instanceof FileSystemWritableFileStream)) {
+        throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");
+      }
+      if (options !== void 0 && typeof options !== "object") {
+        throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");
+      }
+      if (options) {
+        if (options.chunkSize !== void 0 && (!Number.isInteger(options.chunkSize) || options.chunkSize <= 0)) {
+          throw new TypeError("options.chunkSize, when provided, must be a positive integer");
+        }
+      }
+    }
+  };
+
+  // src/writer.ts
+  var _helper, _helperView;
+  var Writer = class {
+    constructor() {
+      this.pos = 0;
+      __privateAdd(this, _helper, new Uint8Array(8));
+      __privateAdd(this, _helperView, new DataView(__privateGet(this, _helper).buffer));
+      /**
+       * Stores the position from the start of the file to where boxes elements have been written. This is used to
+       * rewrite/edit elements that were already added before, and to measure sizes of things.
+       */
+      this.offsets = /* @__PURE__ */ new WeakMap();
+    }
+    /** Sets the current position for future writes to a new one. */
+    seek(newPos) {
+      this.pos = newPos;
+    }
+    writeU32(value) {
+      __privateGet(this, _helperView).setUint32(0, value, false);
+      this.write(__privateGet(this, _helper).subarray(0, 4));
+    }
+    writeU64(value) {
+      __privateGet(this, _helperView).setUint32(0, Math.floor(value / 2 ** 32), false);
+      __privateGet(this, _helperView).setUint32(4, value, false);
+      this.write(__privateGet(this, _helper).subarray(0, 8));
+    }
+    writeAscii(text) {
+      for (let i = 0; i < text.length; i++) {
+        __privateGet(this, _helperView).setUint8(i % 8, text.charCodeAt(i));
+        if (i % 8 === 7)
+          this.write(__privateGet(this, _helper));
+      }
+      if (text.length % 8 !== 0) {
+        this.write(__privateGet(this, _helper).subarray(0, text.length % 8));
+      }
+    }
+    writeBox(box2) {
+      this.offsets.set(box2, this.pos);
+      if (box2.contents && !box2.children) {
+        this.writeBoxHeader(box2, box2.size ?? box2.contents.byteLength + 8);
+        this.write(box2.contents);
+      } else {
+        let startPos = this.pos;
+        this.writeBoxHeader(box2, 0);
+        if (box2.contents)
+          this.write(box2.contents);
+        if (box2.children) {
+          for (let child of box2.children)
+            if (child)
+              this.writeBox(child);
+        }
+        let endPos = this.pos;
+        let size = box2.size ?? endPos - startPos;
+        this.seek(startPos);
+        this.writeBoxHeader(box2, size);
+        this.seek(endPos);
+      }
+    }
+    writeBoxHeader(box2, size) {
+      this.writeU32(box2.largeSize ? 1 : size);
+      this.writeAscii(box2.type);
+      if (box2.largeSize)
+        this.writeU64(size);
+    }
+    measureBoxHeader(box2) {
+      return 8 + (box2.largeSize ? 8 : 0);
+    }
+    patchBox(box2) {
+      let endPos = this.pos;
+      this.seek(this.offsets.get(box2));
+      this.writeBox(box2);
+      this.seek(endPos);
+    }
+    measureBox(box2) {
+      if (box2.contents && !box2.children) {
+        let headerSize = this.measureBoxHeader(box2);
+        return headerSize + box2.contents.byteLength;
+      } else {
+        let result = this.measureBoxHeader(box2);
+        if (box2.contents)
+          result += box2.contents.byteLength;
+        if (box2.children) {
+          for (let child of box2.children)
+            if (child)
+              result += this.measureBox(child);
+        }
+        return result;
+      }
+    }
+  };
+  _helper = new WeakMap();
+  _helperView = new WeakMap();
+  var _target, _buffer, _bytes, _maxPos, _ensureSize, ensureSize_fn;
+  var ArrayBufferTargetWriter = class extends Writer {
+    constructor(target) {
+      super();
+      __privateAdd(this, _ensureSize);
+      __privateAdd(this, _target, void 0);
+      __privateAdd(this, _buffer, new ArrayBuffer(2 ** 16));
+      __privateAdd(this, _bytes, new Uint8Array(__privateGet(this, _buffer)));
+      __privateAdd(this, _maxPos, 0);
+      __privateSet(this, _target, target);
+    }
+    write(data) {
+      __privateMethod(this, _ensureSize, ensureSize_fn).call(this, this.pos + data.byteLength);
+      __privateGet(this, _bytes).set(data, this.pos);
+      this.pos += data.byteLength;
+      __privateSet(this, _maxPos, Math.max(__privateGet(this, _maxPos), this.pos));
+    }
+    finalize() {
+      __privateMethod(this, _ensureSize, ensureSize_fn).call(this, this.pos);
+      __privateGet(this, _target).buffer = __privateGet(this, _buffer).slice(0, Math.max(__privateGet(this, _maxPos), this.pos));
+    }
+  };
+  _target = new WeakMap();
+  _buffer = new WeakMap();
+  _bytes = new WeakMap();
+  _maxPos = new WeakMap();
+  _ensureSize = new WeakSet();
+  ensureSize_fn = function(size) {
+    let newLength = __privateGet(this, _buffer).byteLength;
+    while (newLength < size)
+      newLength *= 2;
+    if (newLength === __privateGet(this, _buffer).byteLength)
+      return;
+    let newBuffer = new ArrayBuffer(newLength);
+    let newBytes = new Uint8Array(newBuffer);
+    newBytes.set(__privateGet(this, _bytes), 0);
+    __privateSet(this, _buffer, newBuffer);
+    __privateSet(this, _bytes, newBytes);
+  };
+  var _target2, _sections;
+  var StreamTargetWriter = class extends Writer {
+    constructor(target) {
+      super();
+      __privateAdd(this, _target2, void 0);
+      __privateAdd(this, _sections, []);
+      __privateSet(this, _target2, target);
+    }
+    write(data) {
+      __privateGet(this, _sections).push({
+        data: data.slice(),
+        start: this.pos
+      });
+      this.pos += data.byteLength;
+    }
+    flush() {
+      if (__privateGet(this, _sections).length === 0)
+        return;
+      let chunks = [];
+      let sorted = [...__privateGet(this, _sections)].sort((a, b) => a.start - b.start);
+      chunks.push({
+        start: sorted[0].start,
+        size: sorted[0].data.byteLength
+      });
+      for (let i = 1; i < sorted.length; i++) {
+        let lastChunk = chunks[chunks.length - 1];
+        let section = sorted[i];
+        if (section.start <= lastChunk.start + lastChunk.size) {
+          lastChunk.size = Math.max(lastChunk.size, section.start + section.data.byteLength - lastChunk.start);
+        } else {
+          chunks.push({
+            start: section.start,
+            size: section.data.byteLength
+          });
+        }
+      }
+      for (let chunk of chunks) {
+        chunk.data = new Uint8Array(chunk.size);
+        for (let section of __privateGet(this, _sections)) {
+          if (chunk.start <= section.start && section.start < chunk.start + chunk.size) {
+            chunk.data.set(section.data, section.start - chunk.start);
+          }
+        }
+        __privateGet(this, _target2).options.onData?.(chunk.data, chunk.start);
+      }
+      __privateGet(this, _sections).length = 0;
+    }
+    finalize() {
+    }
+  };
+  _target2 = new WeakMap();
+  _sections = new WeakMap();
+  var DEFAULT_CHUNK_SIZE = 2 ** 24;
+  var MAX_CHUNKS_AT_ONCE = 2;
+  var _target3, _chunkSize, _chunks, _writeDataIntoChunks, writeDataIntoChunks_fn, _insertSectionIntoChunk, insertSectionIntoChunk_fn, _createChunk, createChunk_fn, _flushChunks, flushChunks_fn;
+  var ChunkedStreamTargetWriter = class extends Writer {
+    constructor(target) {
+      super();
+      __privateAdd(this, _writeDataIntoChunks);
+      __privateAdd(this, _insertSectionIntoChunk);
+      __privateAdd(this, _createChunk);
+      __privateAdd(this, _flushChunks);
+      __privateAdd(this, _target3, void 0);
+      __privateAdd(this, _chunkSize, void 0);
+      /**
+       * The data is divided up into fixed-size chunks, whose contents are first filled in RAM and then flushed out.
+       * A chunk is flushed if all of its contents have been written.
+       */
+      __privateAdd(this, _chunks, []);
+      __privateSet(this, _target3, target);
+      __privateSet(this, _chunkSize, target.options?.chunkSize ?? DEFAULT_CHUNK_SIZE);
+      if (!Number.isInteger(__privateGet(this, _chunkSize)) || __privateGet(this, _chunkSize) < 2 ** 10) {
+        throw new Error("Invalid StreamTarget options: chunkSize must be an integer not smaller than 1024.");
+      }
+    }
+    write(data) {
+      __privateMethod(this, _writeDataIntoChunks, writeDataIntoChunks_fn).call(this, data, this.pos);
+      __privateMethod(this, _flushChunks, flushChunks_fn).call(this);
+      this.pos += data.byteLength;
+    }
+    finalize() {
+      __privateMethod(this, _flushChunks, flushChunks_fn).call(this, true);
+    }
+  };
+  _target3 = new WeakMap();
+  _chunkSize = new WeakMap();
+  _chunks = new WeakMap();
+  _writeDataIntoChunks = new WeakSet();
+  writeDataIntoChunks_fn = function(data, position) {
+    let chunkIndex = __privateGet(this, _chunks).findIndex((x) => x.start <= position && position < x.start + __privateGet(this, _chunkSize));
+    if (chunkIndex === -1)
+      chunkIndex = __privateMethod(this, _createChunk, createChunk_fn).call(this, position);
+    let chunk = __privateGet(this, _chunks)[chunkIndex];
+    let relativePosition = position - chunk.start;
+    let toWrite = data.subarray(0, Math.min(__privateGet(this, _chunkSize) - relativePosition, data.byteLength));
+    chunk.data.set(toWrite, relativePosition);
+    let section = {
+      start: relativePosition,
+      end: relativePosition + toWrite.byteLength
+    };
+    __privateMethod(this, _insertSectionIntoChunk, insertSectionIntoChunk_fn).call(this, chunk, section);
+    if (chunk.written[0].start === 0 && chunk.written[0].end === __privateGet(this, _chunkSize)) {
+      chunk.shouldFlush = true;
+    }
+    if (__privateGet(this, _chunks).length > MAX_CHUNKS_AT_ONCE) {
+      for (let i = 0; i < __privateGet(this, _chunks).length - 1; i++) {
+        __privateGet(this, _chunks)[i].shouldFlush = true;
+      }
+      __privateMethod(this, _flushChunks, flushChunks_fn).call(this);
+    }
+    if (toWrite.byteLength < data.byteLength) {
+      __privateMethod(this, _writeDataIntoChunks, writeDataIntoChunks_fn).call(this, data.subarray(toWrite.byteLength), position + toWrite.byteLength);
+    }
+  };
+  _insertSectionIntoChunk = new WeakSet();
+  insertSectionIntoChunk_fn = function(chunk, section) {
+    let low = 0;
+    let high = chunk.written.length - 1;
+    let index = -1;
+    while (low <= high) {
+      let mid = Math.floor(low + (high - low + 1) / 2);
+      if (chunk.written[mid].start <= section.start) {
+        low = mid + 1;
+        index = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    chunk.written.splice(index + 1, 0, section);
+    if (index === -1 || chunk.written[index].end < section.start)
+      index++;
+    while (index < chunk.written.length - 1 && chunk.written[index].end >= chunk.written[index + 1].start) {
+      chunk.written[index].end = Math.max(chunk.written[index].end, chunk.written[index + 1].end);
+      chunk.written.splice(index + 1, 1);
+    }
+  };
+  _createChunk = new WeakSet();
+  createChunk_fn = function(includesPosition) {
+    let start = Math.floor(includesPosition / __privateGet(this, _chunkSize)) * __privateGet(this, _chunkSize);
+    let chunk = {
+      start,
+      data: new Uint8Array(__privateGet(this, _chunkSize)),
+      written: [],
+      shouldFlush: false
+    };
+    __privateGet(this, _chunks).push(chunk);
+    __privateGet(this, _chunks).sort((a, b) => a.start - b.start);
+    return __privateGet(this, _chunks).indexOf(chunk);
+  };
+  _flushChunks = new WeakSet();
+  flushChunks_fn = function(force = false) {
+    for (let i = 0; i < __privateGet(this, _chunks).length; i++) {
+      let chunk = __privateGet(this, _chunks)[i];
+      if (!chunk.shouldFlush && !force)
+        continue;
+      for (let section of chunk.written) {
+        __privateGet(this, _target3).options.onData?.(
+          chunk.data.subarray(section.start, section.end),
+          chunk.start + section.start
+        );
+      }
+      __privateGet(this, _chunks).splice(i--, 1);
+    }
+  };
+  var FileSystemWritableFileStreamTargetWriter = class extends ChunkedStreamTargetWriter {
+    constructor(target) {
+      super(new StreamTarget({
+        onData: (data, position) => target.stream.write({
+          type: "write",
+          data,
+          position
+        }),
+        chunkSize: target.options?.chunkSize
+      }));
+    }
+  };
+
+  // src/muxer.ts
+  var GLOBAL_TIMESCALE = 1e3;
+  var SUPPORTED_VIDEO_CODECS = ["avc", "hevc", "vp9", "av1"];
+  var SUPPORTED_AUDIO_CODECS = ["aac", "opus"];
+  var TIMESTAMP_OFFSET = 2082844800;
+  var FIRST_TIMESTAMP_BEHAVIORS = ["strict", "offset", "cross-track-offset"];
+  var _options, _writer, _ftypSize, _mdat, _videoTrack, _audioTrack, _creationTime, _finalizedChunks, _nextFragmentNumber, _videoSampleQueue, _audioSampleQueue, _finalized, _validateOptions, validateOptions_fn, _writeHeader, writeHeader_fn, _computeMoovSizeUpperBound, computeMoovSizeUpperBound_fn, _prepareTracks, prepareTracks_fn, _generateMpeg4AudioSpecificConfig, generateMpeg4AudioSpecificConfig_fn, _createSampleForTrack, createSampleForTrack_fn, _addSampleToTrack, addSampleToTrack_fn, _validateTimestamp, validateTimestamp_fn, _finalizeCurrentChunk, finalizeCurrentChunk_fn, _finalizeFragment, finalizeFragment_fn, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn, _ensureNotFinalized, ensureNotFinalized_fn;
+  var Muxer = class {
+    constructor(options) {
+      __privateAdd(this, _validateOptions);
+      __privateAdd(this, _writeHeader);
+      __privateAdd(this, _computeMoovSizeUpperBound);
+      __privateAdd(this, _prepareTracks);
+      // https://wiki.multimedia.cx/index.php/MPEG-4_Audio
+      __privateAdd(this, _generateMpeg4AudioSpecificConfig);
+      __privateAdd(this, _createSampleForTrack);
+      __privateAdd(this, _addSampleToTrack);
+      __privateAdd(this, _validateTimestamp);
+      __privateAdd(this, _finalizeCurrentChunk);
+      __privateAdd(this, _finalizeFragment);
+      __privateAdd(this, _maybeFlushStreamingTargetWriter);
+      __privateAdd(this, _ensureNotFinalized);
+      __privateAdd(this, _options, void 0);
+      __privateAdd(this, _writer, void 0);
+      __privateAdd(this, _ftypSize, void 0);
+      __privateAdd(this, _mdat, void 0);
+      __privateAdd(this, _videoTrack, null);
+      __privateAdd(this, _audioTrack, null);
+      __privateAdd(this, _creationTime, Math.floor(Date.now() / 1e3) + TIMESTAMP_OFFSET);
+      __privateAdd(this, _finalizedChunks, []);
+      // Fields for fragmented MP4:
+      __privateAdd(this, _nextFragmentNumber, 1);
+      __privateAdd(this, _videoSampleQueue, []);
+      __privateAdd(this, _audioSampleQueue, []);
+      __privateAdd(this, _finalized, false);
+      __privateMethod(this, _validateOptions, validateOptions_fn).call(this, options);
+      options.video = deepClone(options.video);
+      options.audio = deepClone(options.audio);
+      options.fastStart = deepClone(options.fastStart);
+      this.target = options.target;
+      __privateSet(this, _options, {
+        firstTimestampBehavior: "strict",
+        ...options
+      });
+      if (options.target instanceof ArrayBufferTarget) {
+        __privateSet(this, _writer, new ArrayBufferTargetWriter(options.target));
+      } else if (options.target instanceof StreamTarget) {
+        __privateSet(this, _writer, options.target.options?.chunked ? new ChunkedStreamTargetWriter(options.target) : new StreamTargetWriter(options.target));
+      } else if (options.target instanceof FileSystemWritableFileStreamTarget) {
+        __privateSet(this, _writer, new FileSystemWritableFileStreamTargetWriter(options.target));
+      } else {
+        throw new Error(`Invalid target: ${options.target}`);
+      }
+      __privateMethod(this, _prepareTracks, prepareTracks_fn).call(this);
+      __privateMethod(this, _writeHeader, writeHeader_fn).call(this);
+    }
+    addVideoChunk(sample, meta, timestamp, compositionTimeOffset) {
+      if (!(sample instanceof EncodedVideoChunk)) {
+        throw new TypeError("addVideoChunk's first argument (sample) must be of type EncodedVideoChunk.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");
+      }
+      if (timestamp !== void 0 && (!Number.isFinite(timestamp) || timestamp < 0)) {
+        throw new TypeError(
+          "addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number."
+        );
+      }
+      if (compositionTimeOffset !== void 0 && !Number.isFinite(compositionTimeOffset)) {
+        throw new TypeError(
+          "addVideoChunk's fourth argument (compositionTimeOffset), when provided, must be a real number."
+        );
+      }
+      let data = new Uint8Array(sample.byteLength);
+      sample.copyTo(data);
+      this.addVideoChunkRaw(
+        data,
+        sample.type,
+        timestamp ?? sample.timestamp,
+        sample.duration,
+        meta,
+        compositionTimeOffset
+      );
+    }
+    addVideoChunkRaw(data, type, timestamp, duration, meta, compositionTimeOffset) {
+      if (!(data instanceof Uint8Array)) {
+        throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");
+      }
+      if (type !== "key" && type !== "delta") {
+        throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");
+      }
+      if (!Number.isFinite(timestamp) || timestamp < 0) {
+        throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");
+      }
+      if (!Number.isFinite(duration) || duration < 0) {
+        throw new TypeError("addVideoChunkRaw's fourth argument (duration) must be a non-negative real number.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addVideoChunkRaw's fifth argument (meta), when provided, must be an object.");
+      }
+      if (compositionTimeOffset !== void 0 && !Number.isFinite(compositionTimeOffset)) {
+        throw new TypeError(
+          "addVideoChunkRaw's sixth argument (compositionTimeOffset), when provided, must be a real number."
+        );
+      }
+      __privateMethod(this, _ensureNotFinalized, ensureNotFinalized_fn).call(this);
+      if (!__privateGet(this, _options).video)
+        throw new Error("No video track declared.");
+      if (typeof __privateGet(this, _options).fastStart === "object" && __privateGet(this, _videoTrack).samples.length === __privateGet(this, _options).fastStart.expectedVideoChunks) {
+        throw new Error(`Cannot add more video chunks than specified in 'fastStart' (${__privateGet(this, _options).fastStart.expectedVideoChunks}).`);
+      }
+      let videoSample = __privateMethod(this, _createSampleForTrack, createSampleForTrack_fn).call(this, __privateGet(this, _videoTrack), data, type, timestamp, duration, meta, compositionTimeOffset);
+      if (__privateGet(this, _options).fastStart === "fragmented" && __privateGet(this, _audioTrack)) {
+        while (__privateGet(this, _audioSampleQueue).length > 0 && __privateGet(this, _audioSampleQueue)[0].decodeTimestamp <= videoSample.decodeTimestamp) {
+          let audioSample = __privateGet(this, _audioSampleQueue).shift();
+          __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _audioTrack), audioSample);
+        }
+        if (videoSample.decodeTimestamp <= __privateGet(this, _audioTrack).lastDecodeTimestamp) {
+          __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _videoTrack), videoSample);
+        } else {
+          __privateGet(this, _videoSampleQueue).push(videoSample);
+        }
+      } else {
+        __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _videoTrack), videoSample);
+      }
+    }
+    addAudioChunk(sample, meta, timestamp) {
+      if (!(sample instanceof EncodedAudioChunk)) {
+        throw new TypeError("addAudioChunk's first argument (sample) must be of type EncodedAudioChunk.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");
+      }
+      if (timestamp !== void 0 && (!Number.isFinite(timestamp) || timestamp < 0)) {
+        throw new TypeError(
+          "addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number."
+        );
+      }
+      let data = new Uint8Array(sample.byteLength);
+      sample.copyTo(data);
+      this.addAudioChunkRaw(data, sample.type, timestamp ?? sample.timestamp, sample.duration, meta);
+    }
+    addAudioChunkRaw(data, type, timestamp, duration, meta) {
+      if (!(data instanceof Uint8Array)) {
+        throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");
+      }
+      if (type !== "key" && type !== "delta") {
+        throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");
+      }
+      if (!Number.isFinite(timestamp) || timestamp < 0) {
+        throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");
+      }
+      if (!Number.isFinite(duration) || duration < 0) {
+        throw new TypeError("addAudioChunkRaw's fourth argument (duration) must be a non-negative real number.");
+      }
+      if (meta && typeof meta !== "object") {
+        throw new TypeError("addAudioChunkRaw's fifth argument (meta), when provided, must be an object.");
+      }
+      __privateMethod(this, _ensureNotFinalized, ensureNotFinalized_fn).call(this);
+      if (!__privateGet(this, _options).audio)
+        throw new Error("No audio track declared.");
+      if (typeof __privateGet(this, _options).fastStart === "object" && __privateGet(this, _audioTrack).samples.length === __privateGet(this, _options).fastStart.expectedAudioChunks) {
+        throw new Error(`Cannot add more audio chunks than specified in 'fastStart' (${__privateGet(this, _options).fastStart.expectedAudioChunks}).`);
+      }
+      let audioSample = __privateMethod(this, _createSampleForTrack, createSampleForTrack_fn).call(this, __privateGet(this, _audioTrack), data, type, timestamp, duration, meta);
+      if (__privateGet(this, _options).fastStart === "fragmented" && __privateGet(this, _videoTrack)) {
+        while (__privateGet(this, _videoSampleQueue).length > 0 && __privateGet(this, _videoSampleQueue)[0].decodeTimestamp <= audioSample.decodeTimestamp) {
+          let videoSample = __privateGet(this, _videoSampleQueue).shift();
+          __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _videoTrack), videoSample);
+        }
+        if (audioSample.decodeTimestamp <= __privateGet(this, _videoTrack).lastDecodeTimestamp) {
+          __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _audioTrack), audioSample);
+        } else {
+          __privateGet(this, _audioSampleQueue).push(audioSample);
+        }
+      } else {
+        __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _audioTrack), audioSample);
+      }
+    }
+    /** Finalizes the file, making it ready for use. Must be called after all video and audio chunks have been added. */
+    finalize() {
+      if (__privateGet(this, _finalized)) {
+        throw new Error("Cannot finalize a muxer more than once.");
+      }
+      if (__privateGet(this, _options).fastStart === "fragmented") {
+        for (let videoSample of __privateGet(this, _videoSampleQueue))
+          __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _videoTrack), videoSample);
+        for (let audioSample of __privateGet(this, _audioSampleQueue))
+          __privateMethod(this, _addSampleToTrack, addSampleToTrack_fn).call(this, __privateGet(this, _audioTrack), audioSample);
+        __privateMethod(this, _finalizeFragment, finalizeFragment_fn).call(this, false);
+      } else {
+        if (__privateGet(this, _videoTrack))
+          __privateMethod(this, _finalizeCurrentChunk, finalizeCurrentChunk_fn).call(this, __privateGet(this, _videoTrack));
+        if (__privateGet(this, _audioTrack))
+          __privateMethod(this, _finalizeCurrentChunk, finalizeCurrentChunk_fn).call(this, __privateGet(this, _audioTrack));
+      }
+      let tracks = [__privateGet(this, _videoTrack), __privateGet(this, _audioTrack)].filter(Boolean);
+      if (__privateGet(this, _options).fastStart === "in-memory") {
+        let mdatSize;
+        for (let i = 0; i < 2; i++) {
+          let movieBox2 = moov(tracks, __privateGet(this, _creationTime));
+          let movieBoxSize = __privateGet(this, _writer).measureBox(movieBox2);
+          mdatSize = __privateGet(this, _writer).measureBox(__privateGet(this, _mdat));
+          let currentChunkPos = __privateGet(this, _writer).pos + movieBoxSize + mdatSize;
+          for (let chunk of __privateGet(this, _finalizedChunks)) {
+            chunk.offset = currentChunkPos;
+            for (let { data } of chunk.samples) {
+              currentChunkPos += data.byteLength;
+              mdatSize += data.byteLength;
+            }
+          }
+          if (currentChunkPos < 2 ** 32)
+            break;
+          if (mdatSize >= 2 ** 32)
+            __privateGet(this, _mdat).largeSize = true;
+        }
+        let movieBox = moov(tracks, __privateGet(this, _creationTime));
+        __privateGet(this, _writer).writeBox(movieBox);
+        __privateGet(this, _mdat).size = mdatSize;
+        __privateGet(this, _writer).writeBox(__privateGet(this, _mdat));
+        for (let chunk of __privateGet(this, _finalizedChunks)) {
+          for (let sample of chunk.samples) {
+            __privateGet(this, _writer).write(sample.data);
+            sample.data = null;
+          }
+        }
+      } else if (__privateGet(this, _options).fastStart === "fragmented") {
+        let startPos = __privateGet(this, _writer).pos;
+        let mfraBox = mfra(tracks);
+        __privateGet(this, _writer).writeBox(mfraBox);
+        let mfraBoxSize = __privateGet(this, _writer).pos - startPos;
+        __privateGet(this, _writer).seek(__privateGet(this, _writer).pos - 4);
+        __privateGet(this, _writer).writeU32(mfraBoxSize);
+      } else {
+        let mdatPos = __privateGet(this, _writer).offsets.get(__privateGet(this, _mdat));
+        let mdatSize = __privateGet(this, _writer).pos - mdatPos;
+        __privateGet(this, _mdat).size = mdatSize;
+        __privateGet(this, _mdat).largeSize = mdatSize >= 2 ** 32;
+        __privateGet(this, _writer).patchBox(__privateGet(this, _mdat));
+        let movieBox = moov(tracks, __privateGet(this, _creationTime));
+        if (typeof __privateGet(this, _options).fastStart === "object") {
+          __privateGet(this, _writer).seek(__privateGet(this, _ftypSize));
+          __privateGet(this, _writer).writeBox(movieBox);
+          let remainingBytes = mdatPos - __privateGet(this, _writer).pos;
+          __privateGet(this, _writer).writeBox(free(remainingBytes));
+        } else {
+          __privateGet(this, _writer).writeBox(movieBox);
+        }
+      }
+      __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+      __privateGet(this, _writer).finalize();
+      __privateSet(this, _finalized, true);
+    }
+  };
+  _options = new WeakMap();
+  _writer = new WeakMap();
+  _ftypSize = new WeakMap();
+  _mdat = new WeakMap();
+  _videoTrack = new WeakMap();
+  _audioTrack = new WeakMap();
+  _creationTime = new WeakMap();
+  _finalizedChunks = new WeakMap();
+  _nextFragmentNumber = new WeakMap();
+  _videoSampleQueue = new WeakMap();
+  _audioSampleQueue = new WeakMap();
+  _finalized = new WeakMap();
+  _validateOptions = new WeakSet();
+  validateOptions_fn = function(options) {
+    if (typeof options !== "object") {
+      throw new TypeError("The muxer requires an options object to be passed to its constructor.");
+    }
+    if (!(options.target instanceof Target)) {
+      throw new TypeError("The target must be provided and an instance of Target.");
+    }
+    if (options.video) {
+      if (!SUPPORTED_VIDEO_CODECS.includes(options.video.codec)) {
+        throw new TypeError(`Unsupported video codec: ${options.video.codec}`);
+      }
+      if (!Number.isInteger(options.video.width) || options.video.width <= 0) {
+        throw new TypeError(`Invalid video width: ${options.video.width}. Must be a positive integer.`);
+      }
+      if (!Number.isInteger(options.video.height) || options.video.height <= 0) {
+        throw new TypeError(`Invalid video height: ${options.video.height}. Must be a positive integer.`);
+      }
+      const videoRotation = options.video.rotation;
+      if (typeof videoRotation === "number" && ![0, 90, 180, 270].includes(videoRotation)) {
+        throw new TypeError(`Invalid video rotation: ${videoRotation}. Has to be 0, 90, 180 or 270.`);
+      } else if (Array.isArray(videoRotation) && (videoRotation.length !== 9 || videoRotation.some((value) => typeof value !== "number"))) {
+        throw new TypeError(`Invalid video transformation matrix: ${videoRotation.join()}`);
+      }
+      if (options.video.frameRate !== void 0 && (!Number.isInteger(options.video.frameRate) || options.video.frameRate <= 0)) {
+        throw new TypeError(
+          `Invalid video frame rate: ${options.video.frameRate}. Must be a positive integer.`
+        );
+      }
+    }
+    if (options.audio) {
+      if (!SUPPORTED_AUDIO_CODECS.includes(options.audio.codec)) {
+        throw new TypeError(`Unsupported audio codec: ${options.audio.codec}`);
+      }
+      if (!Number.isInteger(options.audio.numberOfChannels) || options.audio.numberOfChannels <= 0) {
+        throw new TypeError(
+          `Invalid number of audio channels: ${options.audio.numberOfChannels}. Must be a positive integer.`
+        );
+      }
+      if (!Number.isInteger(options.audio.sampleRate) || options.audio.sampleRate <= 0) {
+        throw new TypeError(
+          `Invalid audio sample rate: ${options.audio.sampleRate}. Must be a positive integer.`
+        );
+      }
+    }
+    if (options.firstTimestampBehavior && !FIRST_TIMESTAMP_BEHAVIORS.includes(options.firstTimestampBehavior)) {
+      throw new TypeError(`Invalid first timestamp behavior: ${options.firstTimestampBehavior}`);
+    }
+    if (typeof options.fastStart === "object") {
+      if (options.video) {
+        if (options.fastStart.expectedVideoChunks === void 0) {
+          throw new TypeError(`'fastStart' is an object but is missing property 'expectedVideoChunks'.`);
+        } else if (!Number.isInteger(options.fastStart.expectedVideoChunks) || options.fastStart.expectedVideoChunks < 0) {
+          throw new TypeError(`'expectedVideoChunks' must be a non-negative integer.`);
+        }
+      }
+      if (options.audio) {
+        if (options.fastStart.expectedAudioChunks === void 0) {
+          throw new TypeError(`'fastStart' is an object but is missing property 'expectedAudioChunks'.`);
+        } else if (!Number.isInteger(options.fastStart.expectedAudioChunks) || options.fastStart.expectedAudioChunks < 0) {
+          throw new TypeError(`'expectedAudioChunks' must be a non-negative integer.`);
+        }
+      }
+    } else if (![false, "in-memory", "fragmented"].includes(options.fastStart)) {
+      throw new TypeError(`'fastStart' option must be false, 'in-memory', 'fragmented' or an object.`);
+    }
+  };
+  _writeHeader = new WeakSet();
+  writeHeader_fn = function() {
+    __privateGet(this, _writer).writeBox(ftyp({
+      holdsAvc: __privateGet(this, _options).video?.codec === "avc",
+      fragmented: __privateGet(this, _options).fastStart === "fragmented"
+    }));
+    __privateSet(this, _ftypSize, __privateGet(this, _writer).pos);
+    if (__privateGet(this, _options).fastStart === "in-memory") {
+      __privateSet(this, _mdat, mdat(false));
+    } else if (__privateGet(this, _options).fastStart === "fragmented") {
+    } else {
+      if (typeof __privateGet(this, _options).fastStart === "object") {
+        let moovSizeUpperBound = __privateMethod(this, _computeMoovSizeUpperBound, computeMoovSizeUpperBound_fn).call(this);
+        __privateGet(this, _writer).seek(__privateGet(this, _writer).pos + moovSizeUpperBound);
+      }
+      __privateSet(this, _mdat, mdat(true));
+      __privateGet(this, _writer).writeBox(__privateGet(this, _mdat));
+    }
+    __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+  };
+  _computeMoovSizeUpperBound = new WeakSet();
+  computeMoovSizeUpperBound_fn = function() {
+    if (typeof __privateGet(this, _options).fastStart !== "object")
+      return;
+    let upperBound = 0;
+    let sampleCounts = [
+      __privateGet(this, _options).fastStart.expectedVideoChunks,
+      __privateGet(this, _options).fastStart.expectedAudioChunks
+    ];
+    for (let n of sampleCounts) {
+      if (!n)
+        continue;
+      upperBound += (4 + 4) * Math.ceil(2 / 3 * n);
+      upperBound += 4 * n;
+      upperBound += (4 + 4 + 4) * Math.ceil(2 / 3 * n);
+      upperBound += 4 * n;
+      upperBound += 8 * n;
+    }
+    upperBound += 4096;
+    return upperBound;
+  };
+  _prepareTracks = new WeakSet();
+  prepareTracks_fn = function() {
+    if (__privateGet(this, _options).video) {
+      __privateSet(this, _videoTrack, {
+        id: 1,
+        info: {
+          type: "video",
+          codec: __privateGet(this, _options).video.codec,
+          width: __privateGet(this, _options).video.width,
+          height: __privateGet(this, _options).video.height,
+          rotation: __privateGet(this, _options).video.rotation ?? 0,
+          decoderConfig: null
+        },
+        // The fallback contains many common frame rates as factors
+        timescale: __privateGet(this, _options).video.frameRate ?? 57600,
+        samples: [],
+        finalizedChunks: [],
+        currentChunk: null,
+        firstDecodeTimestamp: void 0,
+        lastDecodeTimestamp: -1,
+        timeToSampleTable: [],
+        compositionTimeOffsetTable: [],
+        lastTimescaleUnits: null,
+        lastSample: null,
+        compactlyCodedChunkTable: []
+      });
+    }
+    if (__privateGet(this, _options).audio) {
+      __privateSet(this, _audioTrack, {
+        id: __privateGet(this, _options).video ? 2 : 1,
+        info: {
+          type: "audio",
+          codec: __privateGet(this, _options).audio.codec,
+          numberOfChannels: __privateGet(this, _options).audio.numberOfChannels,
+          sampleRate: __privateGet(this, _options).audio.sampleRate,
+          decoderConfig: null
+        },
+        timescale: __privateGet(this, _options).audio.sampleRate,
+        samples: [],
+        finalizedChunks: [],
+        currentChunk: null,
+        firstDecodeTimestamp: void 0,
+        lastDecodeTimestamp: -1,
+        timeToSampleTable: [],
+        compositionTimeOffsetTable: [],
+        lastTimescaleUnits: null,
+        lastSample: null,
+        compactlyCodedChunkTable: []
+      });
+      if (__privateGet(this, _options).audio.codec === "aac") {
+        let guessedCodecPrivate = __privateMethod(this, _generateMpeg4AudioSpecificConfig, generateMpeg4AudioSpecificConfig_fn).call(
+          this,
+          2,
+          // Object type for AAC-LC, since it's the most common
+          __privateGet(this, _options).audio.sampleRate,
+          __privateGet(this, _options).audio.numberOfChannels
+        );
+        __privateGet(this, _audioTrack).info.decoderConfig = {
+          codec: __privateGet(this, _options).audio.codec,
+          description: guessedCodecPrivate,
+          numberOfChannels: __privateGet(this, _options).audio.numberOfChannels,
+          sampleRate: __privateGet(this, _options).audio.sampleRate
+        };
+      }
+    }
+  };
+  _generateMpeg4AudioSpecificConfig = new WeakSet();
+  generateMpeg4AudioSpecificConfig_fn = function(objectType, sampleRate, numberOfChannels) {
+    let frequencyIndices = [96e3, 88200, 64e3, 48e3, 44100, 32e3, 24e3, 22050, 16e3, 12e3, 11025, 8e3, 7350];
+    let frequencyIndex = frequencyIndices.indexOf(sampleRate);
+    let channelConfig = numberOfChannels;
+    let configBits = "";
+    configBits += objectType.toString(2).padStart(5, "0");
+    configBits += frequencyIndex.toString(2).padStart(4, "0");
+    if (frequencyIndex === 15)
+      configBits += sampleRate.toString(2).padStart(24, "0");
+    configBits += channelConfig.toString(2).padStart(4, "0");
+    let paddingLength = Math.ceil(configBits.length / 8) * 8;
+    configBits = configBits.padEnd(paddingLength, "0");
+    let configBytes = new Uint8Array(configBits.length / 8);
+    for (let i = 0; i < configBits.length; i += 8) {
+      configBytes[i / 8] = parseInt(configBits.slice(i, i + 8), 2);
+    }
+    return configBytes;
+  };
+  _createSampleForTrack = new WeakSet();
+  createSampleForTrack_fn = function(track, data, type, timestamp, duration, meta, compositionTimeOffset) {
+    let presentationTimestampInSeconds = timestamp / 1e6;
+    let decodeTimestampInSeconds = (timestamp - (compositionTimeOffset ?? 0)) / 1e6;
+    let durationInSeconds = duration / 1e6;
+    let adjusted = __privateMethod(this, _validateTimestamp, validateTimestamp_fn).call(this, presentationTimestampInSeconds, decodeTimestampInSeconds, track);
+    presentationTimestampInSeconds = adjusted.presentationTimestamp;
+    decodeTimestampInSeconds = adjusted.decodeTimestamp;
+    if (meta?.decoderConfig) {
+      if (track.info.decoderConfig === null) {
+        track.info.decoderConfig = meta.decoderConfig;
+      } else {
+        Object.assign(track.info.decoderConfig, meta.decoderConfig);
+      }
+    }
+    let sample = {
+      presentationTimestamp: presentationTimestampInSeconds,
+      decodeTimestamp: decodeTimestampInSeconds,
+      duration: durationInSeconds,
+      data,
+      size: data.byteLength,
+      type,
+      // Will be refined once the next sample comes in
+      timescaleUnitsToNextSample: intoTimescale(durationInSeconds, track.timescale)
+    };
+    return sample;
+  };
+  _addSampleToTrack = new WeakSet();
+  addSampleToTrack_fn = function(track, sample) {
+    if (__privateGet(this, _options).fastStart !== "fragmented") {
+      track.samples.push(sample);
+    }
+    const sampleCompositionTimeOffset = intoTimescale(sample.presentationTimestamp - sample.decodeTimestamp, track.timescale);
+    if (track.lastTimescaleUnits !== null) {
+      let timescaleUnits = intoTimescale(sample.decodeTimestamp, track.timescale, false);
+      let delta = Math.round(timescaleUnits - track.lastTimescaleUnits);
+      track.lastTimescaleUnits += delta;
+      track.lastSample.timescaleUnitsToNextSample = delta;
+      if (__privateGet(this, _options).fastStart !== "fragmented") {
+        let lastTableEntry = last(track.timeToSampleTable);
+        if (lastTableEntry.sampleCount === 1) {
+          lastTableEntry.sampleDelta = delta;
+          lastTableEntry.sampleCount++;
+        } else if (lastTableEntry.sampleDelta === delta) {
+          lastTableEntry.sampleCount++;
+        } else {
+          lastTableEntry.sampleCount--;
+          track.timeToSampleTable.push({
+            sampleCount: 2,
+            sampleDelta: delta
+          });
+        }
+        const lastCompositionTimeOffsetTableEntry = last(track.compositionTimeOffsetTable);
+        if (lastCompositionTimeOffsetTableEntry.sampleCompositionTimeOffset === sampleCompositionTimeOffset) {
+          lastCompositionTimeOffsetTableEntry.sampleCount++;
+        } else {
+          track.compositionTimeOffsetTable.push({
+            sampleCount: 1,
+            sampleCompositionTimeOffset
+          });
+        }
+      }
+    } else {
+      track.lastTimescaleUnits = 0;
+      if (__privateGet(this, _options).fastStart !== "fragmented") {
+        track.timeToSampleTable.push({
+          sampleCount: 1,
+          sampleDelta: intoTimescale(sample.duration, track.timescale)
+        });
+        track.compositionTimeOffsetTable.push({
+          sampleCount: 1,
+          sampleCompositionTimeOffset
+        });
+      }
+    }
+    track.lastSample = sample;
+    let beginNewChunk = false;
+    if (!track.currentChunk) {
+      beginNewChunk = true;
+    } else {
+      let currentChunkDuration = sample.presentationTimestamp - track.currentChunk.startTimestamp;
+      if (__privateGet(this, _options).fastStart === "fragmented") {
+        let mostImportantTrack = __privateGet(this, _videoTrack) ?? __privateGet(this, _audioTrack);
+        if (track === mostImportantTrack && sample.type === "key" && currentChunkDuration >= 1) {
+          beginNewChunk = true;
+          __privateMethod(this, _finalizeFragment, finalizeFragment_fn).call(this);
+        }
+      } else {
+        beginNewChunk = currentChunkDuration >= 0.5;
+      }
+    }
+    if (beginNewChunk) {
+      if (track.currentChunk) {
+        __privateMethod(this, _finalizeCurrentChunk, finalizeCurrentChunk_fn).call(this, track);
+      }
+      track.currentChunk = {
+        startTimestamp: sample.presentationTimestamp,
+        samples: []
+      };
+    }
+    track.currentChunk.samples.push(sample);
+  };
+  _validateTimestamp = new WeakSet();
+  validateTimestamp_fn = function(presentationTimestamp, decodeTimestamp, track) {
+    const strictTimestampBehavior = __privateGet(this, _options).firstTimestampBehavior === "strict";
+    const noLastDecodeTimestamp = track.lastDecodeTimestamp === -1;
+    const timestampNonZero = decodeTimestamp !== 0;
+    if (strictTimestampBehavior && noLastDecodeTimestamp && timestampNonZero) {
+      throw new Error(
+        `The first chunk for your media track must have a timestamp of 0 (received DTS=${decodeTimestamp}).Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of thedocument, which is probably what you want.
+
+If you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.
+`
+      );
+    } else if (__privateGet(this, _options).firstTimestampBehavior === "offset" || __privateGet(this, _options).firstTimestampBehavior === "cross-track-offset") {
+      if (track.firstDecodeTimestamp === void 0) {
+        track.firstDecodeTimestamp = decodeTimestamp;
+      }
+      let baseDecodeTimestamp;
+      if (__privateGet(this, _options).firstTimestampBehavior === "offset") {
+        baseDecodeTimestamp = track.firstDecodeTimestamp;
+      } else {
+        baseDecodeTimestamp = Math.min(
+          __privateGet(this, _videoTrack)?.firstDecodeTimestamp ?? Infinity,
+          __privateGet(this, _audioTrack)?.firstDecodeTimestamp ?? Infinity
+        );
+      }
+      decodeTimestamp -= baseDecodeTimestamp;
+      presentationTimestamp -= baseDecodeTimestamp;
+    }
+    if (decodeTimestamp < track.lastDecodeTimestamp) {
+      throw new Error(
+        `Timestamps must be monotonically increasing (DTS went from ${track.lastDecodeTimestamp * 1e6} to ${decodeTimestamp * 1e6}).`
+      );
+    }
+    track.lastDecodeTimestamp = decodeTimestamp;
+    return { presentationTimestamp, decodeTimestamp };
+  };
+  _finalizeCurrentChunk = new WeakSet();
+  finalizeCurrentChunk_fn = function(track) {
+    if (__privateGet(this, _options).fastStart === "fragmented") {
+      throw new Error("Can't finalize individual chunks if 'fastStart' is set to 'fragmented'.");
+    }
+    if (!track.currentChunk)
+      return;
+    track.finalizedChunks.push(track.currentChunk);
+    __privateGet(this, _finalizedChunks).push(track.currentChunk);
+    if (track.compactlyCodedChunkTable.length === 0 || last(track.compactlyCodedChunkTable).samplesPerChunk !== track.currentChunk.samples.length) {
+      track.compactlyCodedChunkTable.push({
+        firstChunk: track.finalizedChunks.length,
+        // 1-indexed
+        samplesPerChunk: track.currentChunk.samples.length
+      });
+    }
+    if (__privateGet(this, _options).fastStart === "in-memory") {
+      track.currentChunk.offset = 0;
+      return;
+    }
+    track.currentChunk.offset = __privateGet(this, _writer).pos;
+    for (let sample of track.currentChunk.samples) {
+      __privateGet(this, _writer).write(sample.data);
+      sample.data = null;
+    }
+    __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+  };
+  _finalizeFragment = new WeakSet();
+  finalizeFragment_fn = function(flushStreamingWriter = true) {
+    if (__privateGet(this, _options).fastStart !== "fragmented") {
+      throw new Error("Can't finalize a fragment unless 'fastStart' is set to 'fragmented'.");
+    }
+    let tracks = [__privateGet(this, _videoTrack), __privateGet(this, _audioTrack)].filter((track) => track && track.currentChunk);
+    if (tracks.length === 0)
+      return;
+    let fragmentNumber = __privateWrapper(this, _nextFragmentNumber)._++;
+    if (fragmentNumber === 1) {
+      let movieBox = moov(tracks, __privateGet(this, _creationTime), true);
+      __privateGet(this, _writer).writeBox(movieBox);
+    }
+    let moofOffset = __privateGet(this, _writer).pos;
+    let moofBox = moof(fragmentNumber, tracks);
+    __privateGet(this, _writer).writeBox(moofBox);
+    {
+      let mdatBox = mdat(false);
+      let totalTrackSampleSize = 0;
+      for (let track of tracks) {
+        for (let sample of track.currentChunk.samples) {
+          totalTrackSampleSize += sample.size;
+        }
+      }
+      let mdatSize = __privateGet(this, _writer).measureBox(mdatBox) + totalTrackSampleSize;
+      if (mdatSize >= 2 ** 32) {
+        mdatBox.largeSize = true;
+        mdatSize = __privateGet(this, _writer).measureBox(mdatBox) + totalTrackSampleSize;
+      }
+      mdatBox.size = mdatSize;
+      __privateGet(this, _writer).writeBox(mdatBox);
+    }
+    for (let track of tracks) {
+      track.currentChunk.offset = __privateGet(this, _writer).pos;
+      track.currentChunk.moofOffset = moofOffset;
+      for (let sample of track.currentChunk.samples) {
+        __privateGet(this, _writer).write(sample.data);
+        sample.data = null;
+      }
+    }
+    let endPos = __privateGet(this, _writer).pos;
+    __privateGet(this, _writer).seek(__privateGet(this, _writer).offsets.get(moofBox));
+    let newMoofBox = moof(fragmentNumber, tracks);
+    __privateGet(this, _writer).writeBox(newMoofBox);
+    __privateGet(this, _writer).seek(endPos);
+    for (let track of tracks) {
+      track.finalizedChunks.push(track.currentChunk);
+      __privateGet(this, _finalizedChunks).push(track.currentChunk);
+      track.currentChunk = null;
+    }
+    if (flushStreamingWriter) {
+      __privateMethod(this, _maybeFlushStreamingTargetWriter, maybeFlushStreamingTargetWriter_fn).call(this);
+    }
+  };
+  _maybeFlushStreamingTargetWriter = new WeakSet();
+  maybeFlushStreamingTargetWriter_fn = function() {
+    if (__privateGet(this, _writer) instanceof StreamTargetWriter) {
+      __privateGet(this, _writer).flush();
+    }
+  };
+  _ensureNotFinalized = new WeakSet();
+  ensureNotFinalized_fn = function() {
+    if (__privateGet(this, _finalized)) {
+      throw new Error("Cannot add new video or audio chunks after the file has been finalized.");
+    }
+  };
+  return __toCommonJS(src_exports);
+})();
+if (typeof module === "object" && typeof module.exports === "object") Object.assign(module.exports, Mp4Muxer)
+
+</script>
+<script>
 (() => {
   const $ = id => document.getElementById(id);
   const video = $('video');
   let fileObj = null, url = null;
-  let dur = 0, start = 0, end = 0, speed = 4;
-  let busy = false, canceled = false, cancelFn = null;
-  let ctx = null, srcNode = null, gain = null, dest = null;
+  let dur = 0, segs = [], sel = -1, lastSpeed = 4;
+  let busy = false, canceled = false;
+  let autoMuted = false;
 
-  /* ---------- helpers ---------- */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const r1 = v => Math.round(v * 10) / 10;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   function fmt(t) {
     if (!isFinite(t)) return '-';
     t = Math.max(0, t);
@@ -213,16 +2082,25 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
     const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   }
-  const inRange = t => t >= start && t < end;
-  // 元の動画の位置 t が、保存後の動画では何秒目になるか
-  function outPos(t) {
-    if (t <= start) return t;
-    if (t <= end) return start + (t - start) / speed;
-    return start + (end - start) / speed + (t - end);
-  }
   const setStatus = (msg, err) => { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); };
+  const segAt = t => segs.find(s => t >= s.start && t < s.end);
 
-  /* ---------- file loading ---------- */
+  /* ---------- 区間 → 区切り(ピース)。区間以外は等速 ---------- */
+  function buildPieces() {
+    const P = []; let cur = 0, out = 0;
+    const push = (a, b, sp) => {
+      if (b - a <= 1e-6) return;
+      const ol = (b - a) / sp;
+      P.push({ s0: a, s1: b, sp, o0: out, o1: out + ol });
+      out += ol;
+    };
+    segs.forEach(s => { push(cur, s.start, 1); push(s.start, s.end, s.speed); cur = s.end; });
+    push(cur, dur, 1);
+    return { P, total: out };
+  }
+  const outLenOf = () => buildPieces().total;
+
+  /* ---------- 読み込み ---------- */
   const drop = $('drop');
   $('file').addEventListener('change', e => e.target.files[0] && load(e.target.files[0]));
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -241,10 +2119,8 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
     $('editor').classList.remove('hidden');
     setStatus('');
   }
-
   video.addEventListener('loadedmetadata', () => {
     if (video.duration === Infinity) {
-      // 長さ情報のない webm 対策
       video.currentTime = 1e7;
       video.addEventListener('timeupdate', function once() {
         video.removeEventListener('timeupdate', once);
@@ -256,18 +2132,16 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 
   function init() {
     dur = video.duration;
-    start = r1(dur * 0.25);
-    end = r1(dur * 0.75);
-    if (end - start < 0.1) { start = 0; end = r1(dur); }
-    $('startNum').max = $('endNum').max = r1(dur);
+    let a = r1(dur * 0.25), b = r1(dur * 0.75);
+    if (b - a < 0.1) { a = 0; b = dur; }
+    segs = [{ start: a, end: b, speed: 4 }];
+    sel = 0;
     $('durTime').textContent = fmt(dur);
     buildRuler();
-    initAudio();
-    buildFormats();
-    updateUI();
+    renderAll();
   }
 
-  /* ---------- ruler (メモリ) ---------- */
+  /* ---------- メモリ ---------- */
   function buildRuler() {
     const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
     const step = steps.find(s => dur / s <= 10) || 7200;
@@ -285,281 +2159,379 @@ button.on{background:var(--ink);border-color:var(--ink);color:#fff}
     }
   }
 
-  /* ---------- UI sync ---------- */
-  function updateUI() {
-    const p = t => (t / dur * 100) + '%';
-    $('hStart').style.left = p(start);
-    $('hEnd').style.left = p(end);
-    $('fill').style.left = p(start);
-    $('fill').style.width = ((end - start) / dur * 100) + '%';
-    $('fillLabel').textContent = '×' + speed;
-    $('tagStart').textContent = fmt(start);
-    $('tagEnd').textContent = fmt(end);
-    $('hStart').setAttribute('aria-valuenow', start);
-    $('hEnd').setAttribute('aria-valuenow', end);
-    if (document.activeElement !== $('startNum')) $('startNum').value = start;
-    if (document.activeElement !== $('endNum')) $('endNum').value = end;
-    $('speed').value = speed;
-    $('speedVal').textContent = '×' + speed;
-    document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', +b.dataset.v === speed));
-    const outLen = outPos(dur);
-    $('sumOrig').textContent = fmt(dur);
-    $('sumNew').textContent = fmt(outLen);
-    $('sumDiff').textContent = fmt(dur - outLen);
+  /* ---------- 画面の更新 ---------- */
+  const pct = t => (t / dur * 100) + '%';
+
+  function renderAll() { renderRows(); updateUI(); }
+
+  function renderRows() {
+    const box = $('segList'); box.innerHTML = '';
+    if (!segs.length) {
+      const p = document.createElement('p'); p.className = 'empty';
+      p.textContent = '倍速の区間がありません。「今の位置に区間を追加」を押してください。このまま保存すると、元と同じ速さで保存されます。';
+      box.appendChild(p); return;
+    }
+    segs.forEach((s, i) => {
+      const row = document.createElement('div'); row.className = 'seg' + (i === sel ? ' sel' : ''); row.dataset.i = i;
+      row.innerHTML = `<span class="no">${i + 1}</span>
+        <input type="number" data-f="start" min="0" step="0.1" aria-label="開始">
+        <input type="number" data-f="end" min="0" step="0.1" aria-label="終了">
+        <input type="number" data-f="speed" min="0.25" max="64" step="0.25" aria-label="倍速">
+        <button class="x" aria-label="この区間を削除">✕</button>`;
+      row.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        if (sel !== i) { sel = i; renderRows(); updateUI(); }
+      });
+      row.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const v = parseFloat(inp.value); if (isNaN(v)) return;
+          const f = inp.dataset.f;
+          if (f === 'start') setStart(i, v); else if (f === 'end') setEnd(i, v);
+          else { segs[i].speed = clamp(v, 0.25, 64); lastSpeed = segs[i].speed; updateUI(); }
+        });
+        inp.addEventListener('blur', updateUI);
+      });
+      row.querySelector('button').addEventListener('click', () => {
+        if (busy) return;
+        segs.splice(i, 1); sel = Math.min(sel, segs.length - 1); if (i < sel) sel--; renderAll();
+      });
+      box.appendChild(row);
+    });
   }
 
-  /* ---------- timeline interaction ---------- */
+  function updateUI() {
+    // タイムライン上の区間
+    const fills = $('fills'); fills.innerHTML = '';
+    segs.forEach((s, i) => {
+      const d = document.createElement('div'); d.className = 'fill' + (i === sel ? ' sel' : '');
+      d.style.left = pct(s.start); d.style.width = ((s.end - s.start) / dur * 100) + '%';
+      d.innerHTML = `<b>×${s.speed}</b>`; fills.appendChild(d);
+    });
+    const hs = $('hStart'), he = $('hEnd'), cur = segs[sel];
+    hs.classList.toggle('hidden', !cur); he.classList.toggle('hidden', !cur);
+    if (cur) {
+      hs.style.left = pct(cur.start); he.style.left = pct(cur.end);
+      $('tagStart').textContent = fmt(cur.start); $('tagEnd').textContent = fmt(cur.end);
+      hs.setAttribute('aria-valuenow', cur.start); he.setAttribute('aria-valuenow', cur.end);
+    }
+    // 入力欄（入力中のものは触らない）
+    document.querySelectorAll('#segList .seg').forEach(row => {
+      const s = segs[+row.dataset.i]; if (!s) return;
+      row.querySelectorAll('input').forEach(inp => {
+        if (document.activeElement !== inp) inp.value = s[inp.dataset.f];
+      });
+    });
+    document.querySelectorAll('#presets button').forEach(b => {
+      b.classList.toggle('on', !!cur && +b.dataset.v === cur.speed);
+      b.disabled = busy || !cur;
+    });
+    const o = outLenOf();
+    $('sumOrig').textContent = fmt(dur); $('sumNew').textContent = fmt(o); $('sumDiff').textContent = fmt(dur - o);
+  }
+
+  /* ---------- 区間の操作（重ならないように制限） ---------- */
+  const lo = i => i > 0 ? segs[i - 1].end : 0;
+  const hi = i => i < segs.length - 1 ? segs[i + 1].start : dur;
+  function setStart(i, v) { const s = segs[i]; s.start = clamp(r1(v), lo(i), s.end - 0.1); updateUI(); }
+  function setEnd(i, v) { const s = segs[i]; s.end = clamp(r1(v), s.start + 0.1, hi(i)); if (hi(i) === dur && v >= dur - 0.05) s.end = dur; updateUI(); }
+
   const track = $('track');
-  const timeAt = x => {
-    const r = track.getBoundingClientRect();
-    return r2(clamp((x - r.left) / r.width, 0, 1) * dur);
-  };
-  const r2 = v => Math.round(v * 10) / 10;
+  const timeAt = x => { const r = track.getBoundingClientRect(); return clamp((x - r.left) / r.width, 0, 1) * dur; };
 
-  function setStart(v) { start = clamp(r2(v), 0, end - 0.1); updateUI(); }
-  function setEnd(v) { end = clamp(r2(v), start + 0.1, r2(dur)); updateUI(); }
-
-  function drag(handle, setter) {
+  function dragHandle(handle, isStart) {
     handle.addEventListener('pointerdown', e => {
-      if (busy) return;
+      if (busy || sel < 0) return;
       e.preventDefault(); e.stopPropagation();
       handle.setPointerCapture(e.pointerId);
-      const move = ev => { setter(timeAt(ev.clientX)); video.currentTime = handle === $('hStart') ? start : end; };
+      const move = ev => {
+        const t = timeAt(ev.clientX);
+        if (isStart) setStart(sel, t); else setEnd(sel, t);
+        video.currentTime = isStart ? segs[sel].start : segs[sel].end;
+      };
       const up = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); };
       handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
     });
     handle.addEventListener('keydown', e => {
-      if (busy) return;
+      if (busy || sel < 0) return;
       const k = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
       if (!k) return;
       e.preventDefault();
       const d = (e.shiftKey ? 1 : 0.1) * k;
-      setter((handle === $('hStart' ) ? start : end) + d);
-      video.currentTime = handle === $('hStart') ? start : end;
+      if (isStart) setStart(sel, segs[sel].start + d); else setEnd(sel, segs[sel].end + d);
+      video.currentTime = isStart ? segs[sel].start : segs[sel].end;
     });
   }
-  drag($('hStart'), setStart);
-  drag($('hEnd'), setEnd);
+  dragHandle($('hStart'), true);
+  dragHandle($('hEnd'), false);
 
   track.addEventListener('pointerdown', e => {
     if (busy || e.target.closest('.handle')) return;
-    video.currentTime = timeAt(e.clientX);
+    const t = timeAt(e.clientX);
+    const i = segs.findIndex(s => t >= s.start && t < s.end);
+    if (i >= 0 && i !== sel) { sel = i; renderRows(); updateUI(); }
+    video.currentTime = t;
   });
 
-  $('startNum').addEventListener('input', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) { setStart(v); } });
-  $('endNum').addEventListener('input', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) { setEnd(v); } });
-  $('startNum').addEventListener('blur', updateUI);
-  $('endNum').addEventListener('blur', updateUI);
-  $('setStart').addEventListener('click', () => setStart(video.currentTime));
-  $('setEnd').addEventListener('click', () => setEnd(video.currentTime));
-  $('jumpStart').addEventListener('click', () => { video.currentTime = Math.max(0, start - 2); resumeCtx(); video.play(); });
+  $('addSeg').addEventListener('click', () => {
+    if (busy) return;
+    let s = r1(video.currentTime);
+    const inside = segs.find(x => s >= x.start && s < x.end);
+    if (inside) s = inside.end;
+    const next = segs.find(x => x.start >= s);
+    const limit = next ? next.start : dur;
+    if (limit - s < 0.2) { setStatus('この位置には区間を追加できません。別の場所に動かしてから押してください。', true); return; }
+    setStatus('');
+    const e = Math.min(r1(s + 5), limit);
+    segs.push({ start: s, end: e, speed: lastSpeed });
+    segs.sort((a, b) => a.start - b.start);
+    sel = segs.findIndex(x => x.start === s);
+    renderAll();
+  });
+  $('setStart').addEventListener('click', () => { if (!busy && sel >= 0) setStart(sel, video.currentTime); });
+  $('setEnd').addEventListener('click', () => { if (!busy && sel >= 0) setEnd(sel, video.currentTime); });
+  $('jumpStart').addEventListener('click', () => {
+    if (sel < 0) return;
+    video.currentTime = Math.max(0, segs[sel].start - 2); video.play();
+  });
 
-  $('speed').addEventListener('input', e => { speed = parseFloat(e.target.value); updateUI(); });
-  [1.5, 2, 4, 8, 16].forEach(v => {
+  [1.5, 2, 4, 8, 16, 32].forEach(v => {
     const b = document.createElement('button'); b.textContent = '×' + v; b.dataset.v = v;
-    b.addEventListener('click', () => { speed = v; updateUI(); });
+    b.addEventListener('click', () => { if (sel < 0) return; segs[sel].speed = v; lastSpeed = v; updateUI(); });
     $('presets').appendChild(b);
   });
 
-  /* ---------- audio graph ---------- */
-  function initAudio() {
-    if (ctx) return;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    srcNode = ctx.createMediaElementSource(video);
-    gain = ctx.createGain();
-    dest = ctx.createMediaStreamDestination();
-    srcNode.connect(gain);
-    gain.connect(ctx.destination);
-  }
-  const resumeCtx = () => ctx && ctx.state === 'suspended' && ctx.resume();
-  video.addEventListener('play', resumeCtx);
-
-  /* ---------- 倍速の適用（再生中もずっと監視） ---------- */
+  /* ---------- 再生しながら確認（区間ごとに速さを切り替え） ---------- */
   function applyRate() {
-    if (!dur) return;
-    const t = video.currentTime, on = inRange(t);
-    const rate = on ? speed : 1;
+    if (!dur || busy) return;
+    const s = segAt(video.currentTime);
+    const rate = s ? clamp(s.speed, 0.0625, 16) : 1;
     if (video.playbackRate !== rate) video.playbackRate = rate;
-    if (gain) {
-      const g = on && $('audioMode').value === 'mute' ? 0 : 1;
-      if (gain.gain.value !== g) gain.gain.value = g;
-    }
+    const mute = !!s && $('audioMode').value === 'mute';
+    if (mute) { if (!video.muted) { video.muted = true; autoMuted = true; } }
+    else if (autoMuted) { video.muted = false; autoMuted = false; }
   }
-  function frame() {
+  (function frame() {
     applyRate();
     if (dur) {
-      $('playhead').style.left = (video.currentTime / dur * 100) + '%';
+      $('playhead').style.left = pct(video.currentTime);
       $('nowTime').textContent = fmt(video.currentTime);
     }
     requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-  setInterval(applyRate, 100); // 別タブでも止まりにくくする保険
+  })();
+  setInterval(applyRate, 100);
 
-  /* ---------- formats ---------- */
-  function buildFormats() {
-    const sel = $('format'); sel.innerHTML = '';
-    const cands = [
-      ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'MP4（H.264）'],
-      ['video/mp4', 'MP4'],
-      ['video/webm;codecs=vp9,opus', 'WebM（VP9）'],
-      ['video/webm;codecs=vp8,opus', 'WebM（VP8）'],
-      ['video/webm', 'WebM']
-    ];
-    const seen = new Set();
-    if (window.MediaRecorder) {
-      cands.forEach(([m, label]) => {
-        const family = label.startsWith('MP4') ? 'mp4' : 'webm';
-        if (label === 'MP4' && seen.has('mp4')) return;
-        if (label === 'WebM' && seen.has('webm')) return;
-        if (seen.has(label)) return;
-        if (MediaRecorder.isTypeSupported(m)) {
-          seen.add(label); seen.add(family);
-          const o = document.createElement('option'); o.value = m; o.textContent = label; sel.appendChild(o);
-        }
-      });
-    }
-    if (!sel.options.length) {
-      const o = document.createElement('option'); o.textContent = '利用できる形式がありません'; sel.appendChild(o);
-    }
-  }
-
-  /* ---------- save ---------- */
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  function seek(t) {
-    return new Promise(res => {
-      if (Math.abs(video.currentTime - t) < 0.01) return res();
-      video.addEventListener('seeked', res, { once: true });
-      video.currentTime = t;
-    });
-  }
+  /* ---------- 保存（1コマずつ作る） ---------- */
   function lock(on) {
     busy = on;
-    document.querySelectorAll('#editor input, #editor select, #editor button').forEach(el => {
-      if (el.id === 'cancelBtn') return;
-      el.disabled = on;
-    });
+    document.querySelectorAll('#editor input, #editor select, #editor button').forEach(el => { if (el.id !== 'cancelBtn') el.disabled = on; });
     $('cancelBtn').classList.toggle('hidden', !on);
     $('bar').style.display = on ? 'block' : 'none';
     video.controls = !on;
+    if (!on) updateUI();
+  }
+
+  function seekTo(t) {
+    return new Promise(res => {
+      if (Math.abs(video.currentTime - t) < 1e-3 && video.readyState >= 2) return res();
+      const done = () => { video.removeEventListener('seeked', done); clearTimeout(to); res(); };
+      const to = setTimeout(done, 8000);
+      video.addEventListener('seeked', done);
+      video.currentTime = t;
+    });
+  }
+
+  // 音声：ピースごとに出力サンプルを作る
+  const SR = 48000, N = 2048, HS = 1024;
+  const WIN = new Float32Array(N); for (let j = 0; j < N; j++) WIN[j] = 0.5 - 0.5 * Math.cos(2 * Math.PI * j / N);
+
+  function fillPiece(pc, oa, ob, src, dst, doff, mode) {
+    const len = src[0].length, S0 = Math.round(pc.s0 * SR), n = ob - oa;
+    const nch = src.length;
+    for (let c = 0; c < nch; c++) {
+      const sd = src[c], dd = dst[c];
+      if (pc.sp === 1) {
+        for (let i = 0; i < n; i++) { const p = S0 + oa + i; dd[doff + i] = p >= 0 && p < len ? sd[p] : 0; }
+      } else if (mode === 'mute') {
+        /* 0のまま */
+      } else if (mode === 'pitch') {
+        for (let i = 0; i < n; i++) {
+          const pos = S0 + (oa + i) * pc.sp, i0 = Math.floor(pos), fr = pos - i0;
+          const a = i0 >= 0 && i0 < len ? sd[i0] : 0, b = i0 + 1 >= 0 && i0 + 1 < len ? sd[i0 + 1] : 0;
+          dd[doff + i] = a * (1 - fr) + b * fr;
+        }
+      } else { // keep: 音程を保ったまま速くする（重ね合わせ方式）
+        const pieceLen = Math.round((pc.o1 - pc.o0) * SR);
+        const kmin = Math.max(-1, Math.floor((oa - N) / HS) + 1), kmax = Math.floor((ob - 1) / HS);
+        for (let k = kmin; k <= kmax; k++) {
+          const g0 = k * HS, ss = S0 + Math.round(g0 * pc.sp);
+          const j0 = Math.max(0, oa - g0), j1 = Math.min(N, ob - g0, pieceLen - g0);
+          for (let j = j0; j < j1; j++) {
+            const p = ss + j; if (p < 0 || p >= len) continue;
+            dd[doff + g0 + j - oa] += WIN[j] * sd[p];
+          }
+        }
+      }
+    }
   }
 
   $('saveBtn').addEventListener('click', async () => {
-    const capture = video.captureStream || video.mozCaptureStream;
-    if (!window.MediaRecorder || !capture) {
-      setStatus('このブラウザは動画の保存に対応していません。Chrome か Edge をお使いください。', true); return;
+    if (!(window.VideoEncoder && window.VideoFrame && window.Mp4Muxer)) {
+      setStatus('このブラウザは動画の書き出しに対応していません。Chrome か Edge をお使いください。', true); return;
     }
-    const mime = $('format').value;
-    if (!mime || !MediaRecorder.isTypeSupported(mime)) { setStatus('保存形式を選べませんでした。', true); return; }
-    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const audioMode = $('audioMode').value, fps = parseInt($('fps').value, 10), bitrate = parseInt($('quality').value, 10);
+    const W = video.videoWidth & ~1, H = video.videoHeight & ~1;
     const base = (fileObj.name || 'video').replace(/\.[^.]+$/, '');
-    const name = `${base}_部分倍速.${ext}`;
+    const name = `${base}_部分倍速.mp4`;
 
-    // 保存先をあらかじめ選ぶ（対応ブラウザのみ）。これでサイズ制限なしで書き込める
-    let writable = null; const chunks = [];
+    let writable = null;
     if (window.showSaveFilePicker) {
       try {
-        const h = await window.showSaveFilePicker({
-          suggestedName: name,
-          types: [{ description: '動画', accept: { [ext === 'mp4' ? 'video/mp4' : 'video/webm']: ['.' + ext] } }]
-        });
+        const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: '動画', accept: { 'video/mp4': ['.mp4'] } }] });
         writable = await h.createWritable();
-      } catch (e) {
-        if (e && e.name === 'AbortError') return;
-        writable = null;
-      }
+      } catch (e) { if (e && e.name === 'AbortError') return; writable = null; }
     }
 
-    canceled = false;
-    lock(true);
-    let wake = null;
-    try { wake = await navigator.wakeLock.request('screen'); } catch (_) {}
-    const total = outPos(dur);
-    setStatus('準備中…');
-
+    canceled = false; lock(true); video.pause();
+    let wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (_) {}
+    let venc = null, aenc = null;
     try {
-      video.pause();
-      await seek(0);
-      initAudio(); await ctx.resume();
-      gain.disconnect(); gain.connect(dest);        // 録音中はスピーカーに出さない
+      // 映像エンコーダーを探す
+      const cands = [['avc1.640034', 'avc'], ['avc1.4d0034', 'avc'], ['avc1.42003e', 'avc'], ['vp09.00.51.08', 'vp9']];
+      let vcfg = null, vcodec = null;
+      for (const [c, m] of cands) {
+        const cfg = { codec: c, width: W, height: H, bitrate, framerate: fps, latencyMode: 'quality' };
+        if (m === 'avc') cfg.avc = { format: 'avc' };
+        try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) { vcfg = cfg; vcodec = m; break; } } catch (_) {}
+      }
+      if (!vcfg) throw new Error('この動画サイズに対応した映像エンコーダーが見つかりませんでした。');
 
-      const vs = capture.call(video);
-      const stream = new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-      const rec = new MediaRecorder(stream, {
-        mimeType: mime,
-        videoBitsPerSecond: parseInt($('quality').value, 10),
-        audioBitsPerSecond: 192000
-      });
-      let chain = Promise.resolve(), writeErr = null;
-      rec.ondataavailable = e => {
-        if (!e.data || !e.data.size) return;
-        if (writable) chain = chain.then(() => writable.write(e.data)).catch(err => { writeErr = err; });
-        else chunks.push(e.data);
+      // 音声を読み込む
+      let chans = null, nch = 0;
+      if (audioMode !== 'none') {
+        setStatus('音声を読み込み中…');
+        try {
+          if (!window.AudioEncoder || !(await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 })).supported) throw new Error('aac');
+          const ab = await fileObj.arrayBuffer();
+          const buf = await new OfflineAudioContext(2, 1, SR).decodeAudioData(ab);
+          nch = Math.min(2, buf.numberOfChannels);
+          chans = []; for (let c = 0; c < nch; c++) chans.push(buf.getChannelData(c));
+        } catch (_) {
+          chans = null;
+          if (!confirm('音声を読み込めませんでした（音声のない動画の場合もあります）。音声なしで保存しますか？')) throw new Error('キャンセルしました。');
+        }
+      }
+
+      const { P, total } = buildPieces();
+      const fixed = P.map(p => ({ ...p, a0: Math.round(p.o0 * SR), a1: Math.round(p.o1 * SR) }));
+      const totalSamples = fixed.length ? fixed[fixed.length - 1].a1 : 0;
+      const nFrames = Math.max(1, Math.floor(total * fps));
+
+      const mopt = {
+        target: writable ? new Mp4Muxer.FileSystemWritableFileStreamTarget(writable) : new Mp4Muxer.ArrayBufferTarget(),
+        video: { codec: vcodec, width: W, height: H, frameRate: fps },
+        fastStart: writable ? false : 'in-memory',
+        firstTimestampBehavior: 'offset'
       };
-      const stopped = new Promise(r => rec.onstop = r);
+      if (chans) mopt.audio = { codec: 'aac', numberOfChannels: nch, sampleRate: SR };
+      const muxer = new Mp4Muxer.Muxer(mopt);
 
-      rec.start(1000);
+      let encErr = null;
+      venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { encErr = e; } });
+      venc.configure(vcfg);
+      if (chans) {
+        aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => { encErr = e; } });
+        aenc.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: nch, bitrate: 192000 });
+      }
+
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d', { alpha: false });
+      let pi = 0, aPos = 0;
+
+      const srcTimeAt = T => {
+        while (pi < P.length - 1 && T >= P[pi].o1) pi++;
+        const p = P[pi];
+        return clamp(p.s0 + (T - p.o0) * p.sp, 0, Math.max(0, dur - 0.001));
+      };
+
+      async function pumpAudio(until) {
+        while (aPos < until) {
+          const b = Math.min(until, aPos + SR);
+          const n = b - aPos;
+          const out = []; for (let c = 0; c < nch; c++) out.push(new Float32Array(n));
+          for (const pc of fixed) {
+            const x0 = Math.max(aPos, pc.a0), x1 = Math.min(b, pc.a1);
+            if (x1 <= x0) continue;
+            fillPiece(pc, x0 - pc.a0, x1 - pc.a0, chans, out, x0 - aPos, audioMode);
+          }
+          const data = new Float32Array(n * nch);
+          for (let c = 0; c < nch; c++) data.set(out[c], c * n);
+          const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: nch, timestamp: Math.round(aPos * 1e6 / SR), data });
+          aenc.encode(ad); ad.close();
+          aPos = b;
+          while (aenc.encodeQueueSize > 10) await sleep(5);
+        }
+      }
+
       const t0 = performance.now();
-      const ended = new Promise(r => { video.onended = r; cancelFn = r; });
-      await video.play();
-
-      const prog = setInterval(() => {
-        const done = outPos(video.currentTime);
-        const ratio = clamp(done / total, 0, 1);
-        $('barFill').style.width = (ratio * 100) + '%';
-        const left = Math.max(0, total - done);
-        setStatus(`保存中… ${Math.floor(ratio * 100)}%（あと約 ${fmtShort(left)}）このタブは開いたままにしてください。`);
-      }, 300);
-
-      await ended;
-      clearInterval(prog);
-      video.onended = null; cancelFn = null;
-      video.pause();
-      await sleep(250);
-      if (rec.state !== 'inactive') rec.stop();
-      await stopped;
-      await chain;
-      vs.getTracks().forEach(t => t.stop());
-
-      gain.disconnect(); gain.connect(ctx.destination);   // スピーカーに戻す
+      for (let n = 0; n < nFrames; n++) {
+        if (canceled) break;
+        if (encErr) throw encErr;
+        await seekTo(srcTimeAt(n / fps));
+        g.drawImage(video, 0, 0, W, H);
+        const f = new VideoFrame(cv, { timestamp: Math.round(n * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        venc.encode(f, { keyFrame: n % (fps * 2) === 0 }); f.close();
+        while (venc.encodeQueueSize > 6) await sleep(5);
+        if (aenc) {
+          const until = Math.min(totalSamples, Math.floor((n + 1) / fps * SR));
+          if (until - aPos >= SR / 2) await pumpAudio(until);
+        }
+        if (n % 5 === 0) {
+          const ratio = n / nFrames, el = (performance.now() - t0) / 1000;
+          $('barFill').style.width = (ratio * 100) + '%';
+          setStatus(`保存中… ${Math.floor(ratio * 100)}%（あと約 ${n > 10 ? fmtShort(el / ratio - el) : '計算中'}）このタブは開いたままにしてください。`);
+          if (n % 30 === 0) await sleep(0);
+        }
+      }
 
       if (canceled) {
+        try { venc.close(); } catch (_) {} try { aenc && aenc.close(); } catch (_) {}
         if (writable) { try { await writable.abort(); } catch (_) {} }
         setStatus('中止しました。');
-      } else if (writeErr) {
-        throw writeErr;
-      } else if (writable) {
-        await writable.close();
-        $('barFill').style.width = '100%';
-        setStatus('保存しました。（所要 ' + fmtShort((performance.now() - t0) / 1000) + '）');
       } else {
-        const blob = new Blob(chunks, { type: mime });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        setStatus('仕上げ中…');
+        if (aenc) await pumpAudio(totalSamples);
+        await venc.flush(); if (aenc) await aenc.flush();
+        if (encErr) throw encErr;
+        muxer.finalize();
+        if (writable) {
+          await writable.close();
+          setStatus('保存しました。（所要 ' + fmtShort((performance.now() - t0) / 1000) + '）');
+        } else {
+          const blob = new Blob([mopt.target.buffer], { type: 'video/mp4' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+          setStatus('保存しました。ダウンロードフォルダを確認してください。');
+        }
         $('barFill').style.width = '100%';
-        setStatus('保存しました。ダウンロードフォルダを確認してください。');
+        video.currentTime = 0;
       }
     } catch (err) {
       console.error(err);
+      try { venc && venc.state !== 'closed' && venc.close(); } catch (_) {}
+      try { aenc && aenc.state !== 'closed' && aenc.close(); } catch (_) {}
       if (writable) { try { await writable.abort(); } catch (_) {} }
-      try { gain.disconnect(); gain.connect(ctx.destination); } catch (_) {}
       setStatus('保存できませんでした：' + (err && err.message ? err.message : err), true);
     } finally {
       if (wake) { try { wake.release(); } catch (_) {} }
       lock(false);
-      updateUI();
     }
   });
 
-  $('cancelBtn').addEventListener('click', () => {
-    canceled = true;
-    if (cancelFn) cancelFn();
-  });
-
+  $('cancelBtn').addEventListener('click', () => { canceled = true; });
   document.addEventListener('visibilitychange', () => {
-    if (busy && document.hidden) setStatus('別のタブに移ると保存が止まることがあります。このタブに戻してください。', true);
+    if (busy && document.hidden) setStatus('別のタブに移ると保存が遅くなります。このタブに戻してください。', true);
   });
 })();
 </script>
