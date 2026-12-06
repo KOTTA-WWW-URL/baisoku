@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>倍速video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#E9EEF2; --panel:#FFFFFF; --ink:#13202C; --sub:#5B6B7A; --line:#CBD5DD;
+  --range:#0FA3A3; --range-soft:rgba(15,163,163,.16); --amber:#F0A020; --danger:#C2412D;
+  font-family:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ground);color:var(--ink);line-height:1.7;padding:24px 16px 64px}
+.wrap{max-width:880px;margin:0 auto}
+h1{font-size:34px;font-weight:900;letter-spacing:.02em;margin:0 0 4px}
+.lead{margin:0 0 24px;color:var(--sub)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.panel h2{font-size:16px;margin:0 0 12px;font-weight:700}
+
+/* drop */
+.drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:48px 16px;text-align:center;background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--range);background:#F4FBFB}
+.drop strong{display:block;font-size:20px;margin-bottom:4px}
+.drop span{color:var(--sub);font-size:14px}
+.drop input{display:none}
+
+video{display:block;width:100%;max-height:56vh;background:#000;border-radius:6px}
+
+/* timeline */
+.tl-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.tl-head .now{font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px}
+.tl{position:relative;padding:0 10px}
+.ruler{position:relative;height:26px;border-bottom:1px solid var(--line)}
+.tick{position:absolute;bottom:0;width:1px;background:var(--sub);height:7px}
+.tick.minor{height:4px;background:var(--line)}
+.tick-label{position:absolute;bottom:9px;transform:translateX(-50%);font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:64px;background:repeating-linear-gradient(90deg,#F3F6F8 0 1px,transparent 1px 24px),#F9FBFC;border:1px solid var(--line);border-top:0;cursor:pointer;touch-action:none}
+.fill{position:absolute;top:0;bottom:0;background:var(--range-soft);border-top:3px solid var(--range);border-bottom:3px solid var(--range);pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.fill b{font-size:20px;font-weight:900;color:var(--range);white-space:nowrap}
+.playhead{position:absolute;top:-26px;bottom:0;width:2px;background:var(--ink);pointer-events:none;margin-left:-1px}
+.playhead::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
+.handle{position:absolute;top:-4px;bottom:-4px;width:16px;margin-left:-8px;background:var(--range);border-radius:4px;cursor:ew-resize;display:flex;align-items:center;justify-content:center;outline:none;touch-action:none}
+.handle::after{content:"";width:2px;height:22px;background:#fff;border-radius:2px;box-shadow:4px 0 0 #fff,-4px 0 0 #fff;opacity:.0}
+.handle::before{content:"";width:2px;height:22px;background:#fff;border-radius:1px;box-shadow:4px 0 0 #fff}
+.handle:focus-visible{box-shadow:0 0 0 3px var(--ink)}
+.handle .tag{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+.tl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* controls */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.field input[type=number],.field select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.field input[type=number]{font-variant-numeric:tabular-nums}
+.speed{grid-column:1/-1}
+.speed-row{display:flex;align-items:center;gap:14px}
+.speed-val{min-width:84px;font-size:30px;font-weight:900;color:var(--range);font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{flex:1;accent-color:var(--range);height:28px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-size:14px;font-weight:500;padding:7px 14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.primary{background:var(--range);border-color:var(--range);color:#fff;font-weight:700;font-size:17px;padding:12px 28px}
+.primary:hover:not(:disabled){background:#0B8686;border-color:#0B8686}
+.danger{color:var(--danger);border-color:var(--danger)}
+
+.sum{display:flex;gap:28px;flex-wrap:wrap;margin:4px 0 16px;font-variant-numeric:tabular-nums}
+.sum div span{display:block;font-size:12px;color:var(--sub)}
+.sum div strong{font-size:20px}
+.bar{height:10px;background:#E3E9EE;border-radius:5px;overflow:hidden;margin-top:12px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--range);transition:width .2s}
+.status{margin:10px 0 0;font-size:14px;min-height:1.7em}
+.status.err{color:var(--danger);font-weight:700}
+.note{font-size:13px;color:var(--sub);margin:0}
+.note li{margin-bottom:4px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>部分倍速</h1>
+  <p class="lead">動画の「ここからここまで」だけを倍速にして、そのまま保存します。動画はこの端末の中だけで処理され、どこにも送信されません。</p>
+
+  <label class="drop" id="drop">
+    <strong>動画ファイルを選ぶ（またはここにドロップ）</strong>
+    <span>mp4 / mov / webm など、ブラウザで再生できる動画。サイズの制限はありません。</span>
+    <input type="file" id="file" accept="video/*">
+  </label>
+
+  <div id="editor" class="hidden">
+    <div class="panel">
+      <video id="video" controls playsinline preload="auto"></video>
+    </div>
+
+    <div class="panel">
+      <div class="tl-head">
+        <h2 style="margin:0">倍速にする区間</h2>
+        <div class="now">再生位置 <span id="nowTime">0:00.0</span> / <span id="durTime">0:00.0</span></div>
+      </div>
+      <div class="tl" id="tl">
+        <div class="ruler" id="ruler"></div>
+        <div class="track" id="track">
+          <div class="fill" id="fill"><b id="fillLabel">×4</b></div>
+          <div class="playhead" id="playhead"></div>
+          <div class="handle" id="hStart" tabindex="0" role="slider" aria-label="開始位置"><span class="tag" id="tagStart"></span></div>
+          <div class="handle" id="hEnd" tabindex="0" role="slider" aria-label="終了位置"><span class="tag" id="tagEnd"></span></div>
+        </div>
+      </div>
+      <div class="tl-actions">
+        <button id="setStart">今の位置を開始にする</button>
+        <button id="setEnd">今の位置を終了にする</button>
+        <button id="jumpStart">開始の少し前から再生</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="grid">
+        <div class="field">
+          <label for="startNum">開始（秒）</label>
+          <input type="number" id="startNum" min="0" step="0.1">
+        </div>
+        <div class="field">
+          <label for="endNum">終了（秒）</label>
+          <input type="number" id="endNum" min="0" step="0.1">
+        </div>
+        <div class="field speed">
+          <label for="speed">倍速</label>
+          <div class="speed-row">
+            <input type="range" id="speed" min="1.25" max="16" step="0.25" value="4">
+            <div class="speed-val" id="speedVal">×4</div>
+          </div>
+          <div class="presets" id="presets"></div>
+        </div>
+        <div class="field">
+          <label for="audioMode">倍速区間の音声</label>
+          <select id="audioMode">
+            <option value="keep">そのまま（速くなる）</option>
+            <option value="mute">無音にする</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="quality">画質（ビットレート）</label>
+          <select id="quality">
+            <option value="4000000">軽め（4 Mbps）</option>
+            <option value="8000000" selected>標準（8 Mbps）</option>
+            <option value="16000000">高画質（16 Mbps）</option>
+            <option value="32000000">最高（32 Mbps）</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:1/-1">
+          <label for="format">保存形式</label>
+          <select id="format"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="sum">
+        <div><span>元の長さ</span><strong id="sumOrig">-</strong></div>
+        <div><span>保存後の長さ</span><strong id="sumNew">-</strong></div>
+        <div><span>短くなる時間</span><strong id="sumDiff">-</strong></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="primary" id="saveBtn">倍速にして保存</button>
+        <button class="danger hidden" id="cancelBtn">やめる</button>
+      </div>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+
+    <div class="panel">
+      <h2>使い方と注意</h2>
+      <ul class="note">
+        <li>再生すると、設定した区間だけ倍速で再生されます（保存前の確認用）。</li>
+        <li>保存は「録画」方式です。保存後の長さと同じ時間がかかり、その間はこのタブを開いたままにしてください。</li>
+        <li>Chrome / Edge を推奨します。Safari は動画の取り込みに対応していないため保存できません。</li>
+        <li>保存先を選べるブラウザでは、録画しながらファイルへ直接書き込むので、長い動画でもメモリを使い切りません。</li>
+        <li>倍速の上限はブラウザの仕様で16倍です。高倍速では、コマ落ちが起きることがあります。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const video = $('video');
+  let fileObj = null, url = null;
+  let dur = 0, start = 0, end = 0, speed = 4;
+  let busy = false, canceled = false, cancelFn = null;
+  let ctx = null, srcNode = null, gain = null, dest = null;
+
+  /* ---------- helpers ---------- */
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const r1 = v => Math.round(v * 10) / 10;
+  function fmt(t) {
+    if (!isFinite(t)) return '-';
+    t = Math.max(0, t);
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    const ss = s.toFixed(1).padStart(4, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+  }
+  function fmtShort(t) {
+    t = Math.round(t);
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+  }
+  const inRange = t => t >= start && t < end;
+  // 元の動画の位置 t が、保存後の動画では何秒目になるか
+  function outPos(t) {
+    if (t <= start) return t;
+    if (t <= end) return start + (t - start) / speed;
+    return start + (end - start) / speed + (t - end);
+  }
+  const setStatus = (msg, err) => { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); };
+
+  /* ---------- file loading ---------- */
+  const drop = $('drop');
+  $('file').addEventListener('change', e => e.target.files[0] && load(e.target.files[0]));
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) load(f); });
+
+  function load(f) {
+    if (busy) return;
+    if (!f.type.startsWith('video/') && !/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name)) {
+      setStatus('動画ファイルを選んでください。', true); return;
+    }
+    if (url) URL.revokeObjectURL(url);
+    fileObj = f;
+    url = URL.createObjectURL(f);
+    video.src = url;
+    $('editor').classList.remove('hidden');
+    setStatus('');
+  }
+
+  video.addEventListener('loadedmetadata', () => {
+    if (video.duration === Infinity) {
+      // 長さ情報のない webm 対策
+      video.currentTime = 1e7;
+      video.addEventListener('timeupdate', function once() {
+        video.removeEventListener('timeupdate', once);
+        video.currentTime = 0; init();
+      });
+    } else init();
+  });
+  video.addEventListener('error', () => setStatus('この動画はブラウザで読み込めませんでした。別の形式（mp4など）でお試しください。', true));
+
+  function init() {
+    dur = video.duration;
+    start = r1(dur * 0.25);
+    end = r1(dur * 0.75);
+    if (end - start < 0.1) { start = 0; end = r1(dur); }
+    $('startNum').max = $('endNum').max = r1(dur);
+    $('durTime').textContent = fmt(dur);
+    buildRuler();
+    initAudio();
+    buildFormats();
+    updateUI();
+  }
+
+  /* ---------- ruler (メモリ) ---------- */
+  function buildRuler() {
+    const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
+    const step = steps.find(s => dur / s <= 10) || 7200;
+    const minor = step / 5;
+    const ruler = $('ruler'); ruler.innerHTML = '';
+    if (dur / minor <= 80) {
+      for (let t = 0; t <= dur + 1e-6; t += minor) {
+        if (Math.abs(t / step - Math.round(t / step)) < 1e-6) continue;
+        const d = document.createElement('div'); d.className = 'tick minor'; d.style.left = (t / dur * 100) + '%'; ruler.appendChild(d);
+      }
+    }
+    for (let t = 0; t <= dur + 1e-6; t += step) {
+      const d = document.createElement('div'); d.className = 'tick'; d.style.left = (t / dur * 100) + '%'; ruler.appendChild(d);
+      const l = document.createElement('div'); l.className = 'tick-label'; l.style.left = (t / dur * 100) + '%'; l.textContent = fmtShort(t); ruler.appendChild(l);
+    }
+  }
+
+  /* ---------- UI sync ---------- */
+  function updateUI() {
+    const p = t => (t / dur * 100) + '%';
+    $('hStart').style.left = p(start);
+    $('hEnd').style.left = p(end);
+    $('fill').style.left = p(start);
+    $('fill').style.width = ((end - start) / dur * 100) + '%';
+    $('fillLabel').textContent = '×' + speed;
+    $('tagStart').textContent = fmt(start);
+    $('tagEnd').textContent = fmt(end);
+    $('hStart').setAttribute('aria-valuenow', start);
+    $('hEnd').setAttribute('aria-valuenow', end);
+    if (document.activeElement !== $('startNum')) $('startNum').value = start;
+    if (document.activeElement !== $('endNum')) $('endNum').value = end;
+    $('speed').value = speed;
+    $('speedVal').textContent = '×' + speed;
+    document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', +b.dataset.v === speed));
+    const outLen = outPos(dur);
+    $('sumOrig').textContent = fmt(dur);
+    $('sumNew').textContent = fmt(outLen);
+    $('sumDiff').textContent = fmt(dur - outLen);
+  }
+
+  /* ---------- timeline interaction ---------- */
+  const track = $('track');
+  const timeAt = x => {
+    const r = track.getBoundingClientRect();
+    return r2(clamp((x - r.left) / r.width, 0, 1) * dur);
+  };
+  const r2 = v => Math.round(v * 10) / 10;
+
+  function setStart(v) { start = clamp(r2(v), 0, end - 0.1); updateUI(); }
+  function setEnd(v) { end = clamp(r2(v), start + 0.1, r2(dur)); updateUI(); }
+
+  function drag(handle, setter) {
+    handle.addEventListener('pointerdown', e => {
+      if (busy) return;
+      e.preventDefault(); e.stopPropagation();
+      handle.setPointerCapture(e.pointerId);
+      const move = ev => { setter(timeAt(ev.clientX)); video.currentTime = handle === $('hStart') ? start : end; };
+      const up = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); };
+      handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    });
+    handle.addEventListener('keydown', e => {
+      if (busy) return;
+      const k = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
+      if (!k) return;
+      e.preventDefault();
+      const d = (e.shiftKey ? 1 : 0.1) * k;
+      setter((handle === $('hStart' ) ? start : end) + d);
+      video.currentTime = handle === $('hStart') ? start : end;
+    });
+  }
+  drag($('hStart'), setStart);
+  drag($('hEnd'), setEnd);
+
+  track.addEventListener('pointerdown', e => {
+    if (busy || e.target.closest('.handle')) return;
+    video.currentTime = timeAt(e.clientX);
+  });
+
+  $('startNum').addEventListener('input', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) { setStart(v); } });
+  $('endNum').addEventListener('input', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) { setEnd(v); } });
+  $('startNum').addEventListener('blur', updateUI);
+  $('endNum').addEventListener('blur', updateUI);
+  $('setStart').addEventListener('click', () => setStart(video.currentTime));
+  $('setEnd').addEventListener('click', () => setEnd(video.currentTime));
+  $('jumpStart').addEventListener('click', () => { video.currentTime = Math.max(0, start - 2); resumeCtx(); video.play(); });
+
+  $('speed').addEventListener('input', e => { speed = parseFloat(e.target.value); updateUI(); });
+  [1.5, 2, 4, 8, 16].forEach(v => {
+    const b = document.createElement('button'); b.textContent = '×' + v; b.dataset.v = v;
+    b.addEventListener('click', () => { speed = v; updateUI(); });
+    $('presets').appendChild(b);
+  });
+
+  /* ---------- audio graph ---------- */
+  function initAudio() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    srcNode = ctx.createMediaElementSource(video);
+    gain = ctx.createGain();
+    dest = ctx.createMediaStreamDestination();
+    srcNode.connect(gain);
+    gain.connect(ctx.destination);
+  }
+  const resumeCtx = () => ctx && ctx.state === 'suspended' && ctx.resume();
+  video.addEventListener('play', resumeCtx);
+
+  /* ---------- 倍速の適用（再生中もずっと監視） ---------- */
+  function applyRate() {
+    if (!dur) return;
+    const t = video.currentTime, on = inRange(t);
+    const rate = on ? speed : 1;
+    if (video.playbackRate !== rate) video.playbackRate = rate;
+    if (gain) {
+      const g = on && $('audioMode').value === 'mute' ? 0 : 1;
+      if (gain.gain.value !== g) gain.gain.value = g;
+    }
+  }
+  function frame() {
+    applyRate();
+    if (dur) {
+      $('playhead').style.left = (video.currentTime / dur * 100) + '%';
+      $('nowTime').textContent = fmt(video.currentTime);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  setInterval(applyRate, 100); // 別タブでも止まりにくくする保険
+
+  /* ---------- formats ---------- */
+  function buildFormats() {
+    const sel = $('format'); sel.innerHTML = '';
+    const cands = [
+      ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'MP4（H.264）'],
+      ['video/mp4', 'MP4'],
+      ['video/webm;codecs=vp9,opus', 'WebM（VP9）'],
+      ['video/webm;codecs=vp8,opus', 'WebM（VP8）'],
+      ['video/webm', 'WebM']
+    ];
+    const seen = new Set();
+    if (window.MediaRecorder) {
+      cands.forEach(([m, label]) => {
+        const family = label.startsWith('MP4') ? 'mp4' : 'webm';
+        if (label === 'MP4' && seen.has('mp4')) return;
+        if (label === 'WebM' && seen.has('webm')) return;
+        if (seen.has(label)) return;
+        if (MediaRecorder.isTypeSupported(m)) {
+          seen.add(label); seen.add(family);
+          const o = document.createElement('option'); o.value = m; o.textContent = label; sel.appendChild(o);
+        }
+      });
+    }
+    if (!sel.options.length) {
+      const o = document.createElement('option'); o.textContent = '利用できる形式がありません'; sel.appendChild(o);
+    }
+  }
+
+  /* ---------- save ---------- */
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function seek(t) {
+    return new Promise(res => {
+      if (Math.abs(video.currentTime - t) < 0.01) return res();
+      video.addEventListener('seeked', res, { once: true });
+      video.currentTime = t;
+    });
+  }
+  function lock(on) {
+    busy = on;
+    document.querySelectorAll('#editor input, #editor select, #editor button').forEach(el => {
+      if (el.id === 'cancelBtn') return;
+      el.disabled = on;
+    });
+    $('cancelBtn').classList.toggle('hidden', !on);
+    $('bar').style.display = on ? 'block' : 'none';
+    video.controls = !on;
+  }
+
+  $('saveBtn').addEventListener('click', async () => {
+    const capture = video.captureStream || video.mozCaptureStream;
+    if (!window.MediaRecorder || !capture) {
+      setStatus('このブラウザは動画の保存に対応していません。Chrome か Edge をお使いください。', true); return;
+    }
+    const mime = $('format').value;
+    if (!mime || !MediaRecorder.isTypeSupported(mime)) { setStatus('保存形式を選べませんでした。', true); return; }
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const base = (fileObj.name || 'video').replace(/\.[^.]+$/, '');
+    const name = `${base}_部分倍速.${ext}`;
+
+    // 保存先をあらかじめ選ぶ（対応ブラウザのみ）。これでサイズ制限なしで書き込める
+    let writable = null; const chunks = [];
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker({
+          suggestedName: name,
+          types: [{ description: '動画', accept: { [ext === 'mp4' ? 'video/mp4' : 'video/webm']: ['.' + ext] } }]
+        });
+        writable = await h.createWritable();
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        writable = null;
+      }
+    }
+
+    canceled = false;
+    lock(true);
+    let wake = null;
+    try { wake = await navigator.wakeLock.request('screen'); } catch (_) {}
+    const total = outPos(dur);
+    setStatus('準備中…');
+
+    try {
+      video.pause();
+      await seek(0);
+      initAudio(); await ctx.resume();
+      gain.disconnect(); gain.connect(dest);        // 録音中はスピーカーに出さない
+
+      const vs = capture.call(video);
+      const stream = new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const rec = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: parseInt($('quality').value, 10),
+        audioBitsPerSecond: 192000
+      });
+      let chain = Promise.resolve(), writeErr = null;
+      rec.ondataavailable = e => {
+        if (!e.data || !e.data.size) return;
+        if (writable) chain = chain.then(() => writable.write(e.data)).catch(err => { writeErr = err; });
+        else chunks.push(e.data);
+      };
+      const stopped = new Promise(r => rec.onstop = r);
+
+      rec.start(1000);
+      const t0 = performance.now();
+      const ended = new Promise(r => { video.onended = r; cancelFn = r; });
+      await video.play();
+
+      const prog = setInterval(() => {
+        const done = outPos(video.currentTime);
+        const ratio = clamp(done / total, 0, 1);
+        $('barFill').style.width = (ratio * 100) + '%';
+        const left = Math.max(0, total - done);
+        setStatus(`保存中… ${Math.floor(ratio * 100)}%（あと約 ${fmtShort(left)}）このタブは開いたままにしてください。`);
+      }, 300);
+
+      await ended;
+      clearInterval(prog);
+      video.onended = null; cancelFn = null;
+      video.pause();
+      await sleep(250);
+      if (rec.state !== 'inactive') rec.stop();
+      await stopped;
+      await chain;
+      vs.getTracks().forEach(t => t.stop());
+
+      gain.disconnect(); gain.connect(ctx.destination);   // スピーカーに戻す
+
+      if (canceled) {
+        if (writable) { try { await writable.abort(); } catch (_) {} }
+        setStatus('中止しました。');
+      } else if (writeErr) {
+        throw writeErr;
+      } else if (writable) {
+        await writable.close();
+        $('barFill').style.width = '100%';
+        setStatus('保存しました。（所要 ' + fmtShort((performance.now() - t0) / 1000) + '）');
+      } else {
+        const blob = new Blob(chunks, { type: mime });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        $('barFill').style.width = '100%';
+        setStatus('保存しました。ダウンロードフォルダを確認してください。');
+      }
+    } catch (err) {
+      console.error(err);
+      if (writable) { try { await writable.abort(); } catch (_) {} }
+      try { gain.disconnect(); gain.connect(ctx.destination); } catch (_) {}
+      setStatus('保存できませんでした：' + (err && err.message ? err.message : err), true);
+    } finally {
+      if (wake) { try { wake.release(); } catch (_) {} }
+      lock(false);
+      updateUI();
+    }
+  });
+
+  $('cancelBtn').addEventListener('click', () => {
+    canceled = true;
+    if (cancelFn) cancelFn();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (busy && document.hidden) setStatus('別のタブに移ると保存が止まることがあります。このタブに戻してください。', true);
+  });
+})();
+</script>
+</body>
+</html>
